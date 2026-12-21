@@ -5,7 +5,57 @@ An Expo app that photographs receipts and invoices and keeps them on the phone. 
 check and correct the fields, then confirm, and the invoice goes on to Factur-X and an
 e-invoicing platform. Without a server, a demo mode fills the fields from sample invoices.
 
-Work in progress: no release yet. Technical demo, not expense software, no warranty of any kind.
+Technical demo, not expense software, no warranty of any kind. The app is in no store.
+
+## Try it
+
+**1. Watch it.** The 90-second video, attached to the
+[latest release](https://github.com/bakissalabs/expense-capture/releases/latest)
+(`expense-capture-demo.mp4`): a photo, the server's reading, the review, the Factur-X, the
+sending to the platform and the CSV export. Its script is in
+[`docs/demo-video.md`](docs/demo-video.md).
+
+**2. On an Android phone, with the APK.** Each release carries a signed APK, built from the
+tagged commit by this repository's [release workflow](.github/workflows/release.yml), which
+also attests where it was built. Download `expense-capture-v0.1.0.apk` from the
+[releases](https://github.com/bakissalabs/expense-capture/releases), then check its provenance
+with the [GitHub CLI](https://cli.github.com/) before installing it:
+
+```sh
+gh attestation verify expense-capture-v0.1.0.apk --repo bakissalabs/expense-capture
+```
+
+The command must name the release workflow of this repository and the tag. Then install the
+APK: open it on the phone and allow installs from that app when Android asks, or over USB with
+`adb install expense-capture-v0.1.0.apk`. It runs on Android 7 or later, phones and x86_64
+emulators. The app opens in demo mode, with no server: *Add a sample receipt*, or photograph
+any receipt and get the next sample's fields. The release notes give the SHA-256 of the
+signing certificate, which `apksigner verify --print-certs` shows for the installed file.
+
+**3. On iOS, and the whole chain, from the source.** No iOS build is distributed. With Xcode,
+run the app in the simulator (or on your own iPhone, signed with your team):
+
+```sh
+make setup
+npx expo run:ios
+```
+
+For the server side, run the [invoice-to-facturx](https://github.com/bakissalabs/invoice-to-facturx)
+API on the same Mac (`make up` in its repository: the API and a mock e-invoicing platform on
+port 8000, reading with a local model or from recorded answers), then turn demo mode off in
+Settings, as [The extraction server](#the-extraction-server) explains. The Android APK talks
+to it the same way.
+
+`eas.json` keeps the EAS build profiles (`preview` builds an APK); it has no `submit` profile,
+since nothing goes to a store.
+
+### Known limit
+
+Sending is retried after a network error. If the connection drops right after a receipt was
+sent, before the server's answer arrives, the app cannot tell whether it arrived and sends it
+again, so the server can create the invoice twice. This holds until invoice-to-facturx accepts
+an idempotency key (planned for its `v0.1.2`). A send that simply got no answer in time is not
+retried on its own: it waits for *Send again*.
 
 ## Quick start
 

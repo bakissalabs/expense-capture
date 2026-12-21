@@ -1,6 +1,6 @@
 {
   "name": "expense-capture",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@formatjs/intl-pluralrules": "8.0.0",

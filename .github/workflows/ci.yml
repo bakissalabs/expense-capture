@@ -2,6 +2,8 @@ name: ci
 
 on:
   workflow_dispatch:
+  # The release workflow runs these checks before it builds.
+  workflow_call:
   pull_request:
   push:
     branches: [main]
