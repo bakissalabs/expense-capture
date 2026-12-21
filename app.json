@@ -3,7 +3,7 @@
     "name": "Expense Capture",
     "slug": "expense-capture",
     "scheme": "expensecapture",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -21,6 +21,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.bakissalabs.expensecapture",
+      "buildNumber": "1",
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -33,6 +34,7 @@
     },
     "android": {
       "package": "com.bakissalabs.expensecapture",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
