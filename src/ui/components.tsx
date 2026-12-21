@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -6,6 +6,7 @@ import {
   Text,
   TextInput,
   View,
+  type TextInputInstance,
   type TextInputProps,
   type GestureResponderEvent,
 } from 'react-native';
@@ -83,7 +84,7 @@ export function Field({
   label,
   error,
   ...input
-}: { label: string; error?: string } & Omit<TextInputProps, 'style'>) {
+}: { label: string; error?: string; ref?: Ref<TextInputInstance> } & Omit<TextInputProps, 'style'>) {
   const { colors, dark } = useTheme();
   return (
     <View style={styles.field}>
