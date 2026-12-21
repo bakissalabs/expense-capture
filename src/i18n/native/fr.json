@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Notes de frais",
+    "NSCameraUsageDescription": "Expense Capture utilise l’appareil photo pour photographier vos tickets."
+  }
+}

@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# No third-party or marketplace actions: the repository is fetched with git, Node comes from
+# GitHub's own setup-node, pinned by commit, and uv from pipx, pinned. iOS and Android builds
+# are not run here.
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch the commit under test
+        run: |
+          git init -q .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 origin "${GITHUB_SHA}"
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node --version && npm --version
+      # The runner's Python is externally managed (PEP 668): pipx installs uv in its own venv.
+      - run: pipx install uv==0.13.14 && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: make setup
+      - run: make check
