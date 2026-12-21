@@ -18,7 +18,7 @@ import {
 import { getExpense, updateExpense } from '../../db/expenses';
 import { getDemoMode } from '../../db/settings';
 import { maskDate, monthFirst } from '../../domain/dates';
-import { corrections, type Expense, type FieldError } from '../../domain/expense';
+import { corrections, shownStatus, type Expense, type FieldError } from '../../domain/expense';
 import { fieldsFromForm, formFromFields, type ExpenseForm, type FormErrors } from '../../domain/form';
 import { removeExpense } from '../../expenses/actions';
 import { anchorOf, shareFacturx, type Anchor } from '../../export/share';
@@ -27,6 +27,7 @@ import { useI18n, type I18n, type MessageKey } from '../../i18n';
 import { photoSource, photoUri } from '../../storage/photos';
 import { apiFor } from '../../sync/client';
 import { allowResend, isMoving, NOTE_MAX, syncExpense } from '../../sync/sync';
+import { platformStatus, serverText } from '../../sync/texts';
 import { useTheme } from '../../theme';
 import { Banner, Button, Field } from '../../ui/components';
 
@@ -45,6 +46,7 @@ function originNotice(expense: Expense, t: I18n['t']): string {
   }
   if (e.status === 'queued' || e.status === 'extracting') return t('expense.apiReading');
   if (!e.fields) return t('expense.apiFailed');
+  if (shownStatus(expense) === 'accepted') return t('expense.apiAccepted');
   if (!e.model) return t('expense.apiReadUnknown');
   return t('expense.apiRead', { model: e.provider ? `${e.model} (${e.provider})` : e.model });
 }
@@ -297,15 +299,15 @@ export default function ExpenseDetail() {
             {expense.syncError?.kind === 'refused' ? (
               <Banner tone="warning">
                 {expense.syncError.detail
-                  ? t('expense.apiRefused', { detail: expense.syncError.detail })
+                  ? t('expense.apiRefused', { detail: serverText(expense.syncError.detail, t) })
                   : t('expense.apiRefusedNoDetail')}
               </Banner>
             ) : null}
             {fromServer && extraction.status === 'review' && extraction.review_reasons.length > 0 ? (
-              <Banner tone="warning">{t('expense.apiReview', { reasons: extraction.review_reasons.join('; ') })}</Banner>
+              <Banner tone="warning">{t('expense.apiReview', { reasons: extraction.review_reasons.map((reason) => serverText(reason, t)).join('; ') })}</Banner>
             ) : null}
             {fromServer && extraction.pa_status ? (
-              <Banner>{t('expense.platform', { status: `${extraction.pa_status.code} ${extraction.pa_status.name}` })}</Banner>
+              <Banner>{t('expense.platform', { status: platformStatus(extraction.pa_status, t) })}</Banner>
             ) : null}
             {facturx ? (
               <Button label={t('expense.facturx')} kind="secondary" busy={sharing} onPress={(event) => void share(anchorOf(event))} testID="share-facturx" />

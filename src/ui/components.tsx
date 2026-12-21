@@ -11,7 +11,7 @@ import {
   type GestureResponderEvent,
 } from 'react-native';
 
-import { useTheme } from '../theme';
+import { BUTTON_MAX_SCALE, useTheme } from '../theme';
 
 type ButtonKind = 'primary' | 'secondary' | 'danger';
 
@@ -53,7 +53,9 @@ export function Button({
       ]}
     >
       {busy ? <ActivityIndicator color={foreground} /> : null}
-      <Text style={[styles.buttonLabel, { color: foreground }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={BUTTON_MAX_SCALE} style={[styles.buttonLabel, { color: foreground }]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }

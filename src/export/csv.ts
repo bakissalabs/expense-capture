@@ -1,4 +1,4 @@
-import type { Expense } from '../domain/expense';
+import { shownStatus, type Expense } from '../domain/expense';
 
 /**
  * The columns of the export, a machine format: names in English whatever the app language,
@@ -44,7 +44,7 @@ export function expensesToCsv(expenses: readonly Expense[]): string {
         cell(e.currency),
         e.total,
         e.taxTotal,
-        e.status,
+        shownStatus(e),
         cell(e.note),
         cell(e.remoteId ?? ''),
         e.sync === 'none' ? '' : (e.extraction?.status ?? ''),

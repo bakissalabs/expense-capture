@@ -45,9 +45,15 @@ const dark: Palette = {
 
 /**
  * Text in a navigation bar stops growing here, as in native bars: past it, a header button
- * no longer fits the bar. Content text has no limit.
+ * no longer fits the bar. Content text has no limit but button labels.
  */
 export const HEADER_MAX_SCALE = 1.4;
+
+/**
+ * A button label stops growing here: past it, one long word (`Enregistrer`) is wider than a
+ * phone-wide button and breaks in the middle. Labels still wrap between words below it.
+ */
+export const BUTTON_MAX_SCALE = 2;
 
 export function useTheme(): { dark: boolean; colors: Palette } {
   const scheme = useColorScheme();

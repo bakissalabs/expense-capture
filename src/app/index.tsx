@@ -18,14 +18,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { listExpenses } from '../db/expenses';
 import { getApiUrl, getDemoMode } from '../db/settings';
 import { formatDate } from '../domain/dates';
-import type { Expense } from '../domain/expense';
+import { shownStatus, type Expense, type ShownStatus } from '../domain/expense';
 import { formatAmount } from '../domain/money';
 import { addSampleExpense } from '../expenses/actions';
 import { anchorOf, shareCsv, type Anchor } from '../export/share';
-import { useI18n } from '../i18n';
+import { useI18n, type MessageKey } from '../i18n';
 import { photoSource, photoUri } from '../storage/photos';
 import { apiFor } from '../sync/client';
 import { syncLabel } from '../sync/labels';
+import { platformStatus } from '../sync/texts';
 import { isMoving, syncAll } from '../sync/sync';
 import { HEADER_MAX_SCALE, useTheme } from '../theme';
 import { Banner, Button } from '../ui/components';
@@ -48,16 +49,25 @@ const isReading = (expense: Expense) => expense.sync === 'upload' || expense.ext
  */
 const LARGE_TEXT = 1.5;
 
+const STATUS_KEYS: Record<ShownStatus, MessageKey> = {
+  review: 'status.review',
+  accepted: 'status.accepted',
+  confirmed: 'status.confirmed',
+};
+
 function ExpenseRow({ expense, large }: { expense: Expense; large: boolean }) {
   const { t, formatLocale } = useI18n();
   const { colors } = useTheme();
-  const review = expense.status === 'review';
+  const shown = shownStatus(expense);
+  const review = shown === 'review';
   const title = expense.merchant || t('list.unnamed');
   const date = expense.issueDate ? formatDate(expense.issueDate, formatLocale) : t('list.noDate');
   const amount = formatAmount(expense.total, expense.currency, formatLocale);
-  const status = t(review ? 'status.review' : 'status.confirmed');
+  const status = t(STATUS_KEYS[shown]);
   const sync = syncLabel(expense);
-  const syncText = sync ? t(sync.key, sync.values) : null;
+  const syncText = sync
+    ? t(sync.key, sync.platform ? { ...sync.values, status: platformStatus(sync.platform, t) } : sync.values)
+    : null;
   const source = expense.photo ? photoSource(expense.photo) : null;
   return (
     <Pressable
@@ -186,7 +196,7 @@ export default function ExpenseList() {
   // Handed to the error boundary: an empty list would look like lost receipts.
   if (failure) throw failure;
 
-  const toCheck = expenses.filter((e) => e.status === 'review').length;
+  const toCheck = expenses.filter((e) => shownStatus(e) === 'review').length;
   const waiting = expenses.filter((e) => e.sync === 'upload').length;
 
   const actions = (

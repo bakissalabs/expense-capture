@@ -4,8 +4,9 @@
 import { migrate } from '../db/database';
 import { getExpense, insertExpense, listToSync, updateExpense } from '../db/expenses';
 import { setDemoMode } from '../db/settings';
-import { fieldsFromExtraction, type Expense, type ExpenseFields } from '../domain/expense';
+import { fieldsFromExtraction, shownStatus, type Expense, type ExpenseFields } from '../domain/expense';
 import { addSampleExpense } from '../expenses/actions';
+import { expensesToCsv } from '../export/csv';
 import { ApiError, NetworkError, type ExtractionApi, type ReviewAnswer } from '../extraction/api';
 import { RECORDED } from '../extraction/demo';
 import type { Extraction } from '../extraction/types';
@@ -448,3 +449,39 @@ describe('isSettled', () => {
     expect(isSettled(read('failed'))).toBe(true);
   });
 });
+
+describe('shownStatus', () => {
+  it('shows a receipt the server accepted with no review as accepted, not as one to check', async () => {
+    const db = await apiModeDb();
+    const expense = await sample088(db);
+    const { api } = fakeApi({ extractDataset: () => read('generated') });
+    await syncExpense(db, api, expense, fileUri);
+    const synced = (await getExpense(db, expense.id))!;
+    expect(synced.status).toBe('review');
+    expect(shownStatus(synced)).toBe('accepted');
+    expect(expensesToCsv([synced]).split('\r\n')[1]).toContain(',accepted,');
+    // Still on its way, or refused on the server: nothing to call accepted.
+    expect(shownStatus({ ...synced, extraction: read('review') })).toBe('review');
+    expect(shownStatus({ ...synced, extraction: read('rejected') })).toBe('review');
+    expect(shownStatus({ ...synced, extraction: read('submitted') })).toBe('accepted');
+    expect(shownStatus({ ...synced, extraction: read('generating') })).toBe('review');
+    const refused = { code: '210', name: 'Refused', at: '2026-12-21T10:00:00+01:00' };
+    expect(shownStatus({ ...synced, extraction: read('submitted', { pa_status: refused }) })).toBe('review');
+  });
+
+  it('keeps it to check once a field differs from what the server accepted', async () => {
+    const db = await apiModeDb();
+    const expense = await sample088(db);
+    const { api } = fakeApi({ extractDataset: () => read('generated') });
+    await syncExpense(db, api, expense, fileUri);
+    const synced = (await getExpense(db, expense.id))!;
+    expect(shownStatus({ ...synced, total: '1.00' })).toBe('review');
+    expect(shownStatus({ ...synced, status: 'confirmed' })).toBe('confirmed');
+  });
+
+  it('never calls a demo receipt accepted: its fields are the ground truth', () => {
+    const demo = { ...fieldsFromExtraction(INV_088), status: 'review' as const, sync: 'none' as const, extraction: read('generated') };
+    expect(shownStatus(demo as Expense)).toBe('review');
+  });
+});
+

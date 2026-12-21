@@ -1,4 +1,4 @@
-import type { Extraction } from '../extraction/types';
+import type { Extraction, ExtractionStatus } from '../extraction/types';
 import { isIsoDate } from './dates';
 import { isAmount } from './money';
 
@@ -112,4 +112,54 @@ export function fieldsFromExtraction(extraction: Extraction): ExpenseFields {
 /** Handwritten corrections on the paper: the printed amount may not be what was paid. */
 export function corrections(extraction: Extraction | null): string[] {
   return extraction?.fields?.marks.filter((m) => m.kind === 'correction').map((m) => m.text) ?? [];
+}
+
+/**
+ * Where an invoice stands once it passed the server's checks and its Factur-X is made, with no
+ * review or after one. `generating` is left out: the Factur-X may still fail.
+ */
+const ACCEPTED: readonly ExtractionStatus[] = ['generated', 'submitting', 'submitted', 'submit_failed'];
+
+// XP Z12-013: refused or rejected by the platform, which overrides the server's acceptance.
+const PLATFORM_REFUSED = new Set(['210', '213']);
+
+/**
+ * The receipt's fields are still what the server read: nothing the server reads was changed
+ * here. The currency is compared with the raw reading, which a code the app could not use
+ * shows as EUR; an empty VAT field changes nothing on the server.
+ */
+export function matchesReading(expense: ExpenseFields, extraction: Extraction): boolean {
+  if (!extraction.fields) return false;
+  const read = fieldsFromExtraction(extraction);
+  return (
+    expense.merchant === read.merchant &&
+    expense.number === read.number &&
+    expense.issueDate === read.issueDate &&
+    expense.currency === extraction.fields.currency &&
+    expense.total === read.total &&
+    (expense.taxTotal === read.taxTotal || expense.taxTotal === '')
+  );
+}
+
+/**
+ * `accepted`: still unchecked here, but the server's checks passed on these very fields and it
+ * made the Factur-X, which the platform has not refused. Not one to check: shown apart from `review`, and kept apart from
+ * `confirmed`, which only the user says. Demo receipts never are: their fields are the ground
+ * truth, not a reading.
+ */
+export type ShownStatus = ExpenseStatus | 'accepted';
+
+export function shownStatus(expense: Expense): ShownStatus {
+  const extraction = expense.extraction;
+  if (
+    expense.status === 'review' &&
+    expense.sync !== 'none' &&
+    extraction &&
+    ACCEPTED.includes(extraction.status) &&
+    !(extraction.pa_status && PLATFORM_REFUSED.has(extraction.pa_status.code)) &&
+    matchesReading(expense, extraction)
+  ) {
+    return 'accepted';
+  }
+  return expense.status;
 }
