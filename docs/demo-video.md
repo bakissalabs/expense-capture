@@ -19,7 +19,7 @@ at the bottom, no voice. The waits for the server are cut; nothing else is.
 | 40–58 s | Review | *Add a sample receipt* (INV-088): *The server asks for a check* (a handwritten amount). The total is typed as 57.17, *Confirm*: *The server refused: The total including VAT should be 157.17, not 57.17.* Corrected to 157.17, number `-B`, *Confirm*. | *A handwritten correction: a person checks. A wrong amount is refused, with the reason.* |
 | 58–70 s | Factur-X | INV-088 reaches *212 Cashed*; *Share the Factur-X* opens the PDF. | *The corrected invoice goes out as Factur-X (EN 16931).* |
 | 70–82 s | CSV | Back to the list, *Export CSV*: the share sheet with `expenses-….csv`, then the file opened in a spreadsheet. | *Every receipt, with its status, as a CSV file.* |
-| 82–90 s | End | The repository's address and *Try it: Android APK, or iOS from the source.* | — |
+| 82–90 s | End | The repository's address and *Try it: Android APK, or iOS from the source.* | *The APK opens in demo mode: sample invoices, no server needed.* |
 
 ## Recording plan
 
@@ -35,9 +35,12 @@ at the bottom, no voice. The waits for the server are cut; nothing else is.
 3. **The camera.** In the emulator's extended controls, *Camera* → *Virtual scene images*, put
    an invoice photo of the dataset (for example `INV-052`) on the wall, then walk to it in the
    virtual scene before the shot.
-4. **Recording.** `adb shell screenrecord --bit-rate 8000000 /sdcard/take.mp4` (three minutes
+4. **Order of the takes.** *Add a sample receipt* picks the sample from the number of
+   receipts already in the list (INV-003 first, then INV-088). Record the samples on a fresh
+   install first, then the photo in its own take, and cut the photo in at 12 s.
+5. **Recording.** `adb shell screenrecord --bit-rate 8000000 /sdcard/take.mp4` (three minutes
    at most per take), one take per row group, then `adb pull`. On iOS instead:
    `xcrun simctl io booted recordVideo take.mov`.
-5. **Editing.** Cut the waits, add the captions (white on a dark band, 48 px), 1080 × 1920,
+6. **Editing.** Cut the waits, add the captions (white on a dark band, 48 px), 1080 × 1920,
    H.264, no sound, under 20 MB. Export as `expense-capture-demo.mp4`.
-6. **Publishing.** Attach it to the release: `gh release upload v0.1.0 expense-capture-demo.mp4`.
+7. **Publishing.** Attach it to the release: `gh release upload v0.1.0 expense-capture-demo.mp4`.
