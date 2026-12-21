@@ -38,6 +38,13 @@ export const MIGRATIONS: readonly string[] = [
    );
    CREATE INDEX expenses_by_creation ON expenses (created_at DESC);
    CREATE TABLE settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);`,
+  // Sync with the extraction API: where the receipt stands on the server, and the last
+  // reason it could not be sent.
+  `ALTER TABLE expenses ADD COLUMN remote_id TEXT;
+   ALTER TABLE expenses ADD COLUMN sync TEXT NOT NULL DEFAULT 'none'
+     CHECK (sync IN ('none', 'upload', 'remote', 'done'));
+   ALTER TABLE expenses ADD COLUMN sync_error TEXT;
+   CREATE INDEX expenses_to_sync ON expenses (sync) WHERE sync IN ('upload', 'remote');`,
 ];
 
 /** Brings the schema up to date; safe to run on every launch. */

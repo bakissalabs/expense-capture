@@ -6,7 +6,7 @@
 export const SAMPLE_PHOTOS: Readonly<Record<string, number>> = {
   'INV-003.jpg': require('../../assets/demo/INV-003.jpg'),
   'INV-011.jpg': require('../../assets/demo/INV-011.jpg'),
-  'INV-052.jpg': require('../../assets/demo/INV-052.jpg'),
-  'INV-081.jpg': require('../../assets/demo/INV-081.jpg'),
+  'INV-023.jpg': require('../../assets/demo/INV-023.jpg'),
+  'INV-025.jpg': require('../../assets/demo/INV-025.jpg'),
   'INV-088.jpg': require('../../assets/demo/INV-088.jpg'),
 };

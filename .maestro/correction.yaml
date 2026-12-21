@@ -1,0 +1,56 @@
+# Demo mode: a wrong amount is refused until fixed; a handwritten correction is flagged.
+appId: com.bakissalabs.expensecapture
+name: correction
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "add-sample"
+- extendedWaitUntil:
+    visible: "Sample receipt: the fields are its invoice's ground truth.*"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "field-total"
+    centerElement: true
+- tapOn:
+    id: "field-total"
+- eraseText: 20
+- inputText: "abc"
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: "confirm"
+- tapOn:
+    id: "confirm"
+- scrollUntilVisible:
+    element: "Not an amount."
+    direction: UP
+    centerElement: true
+- tapOn:
+    id: "field-total"
+- eraseText: 20
+- inputText: "979.50"
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: "confirm"
+- tapOn:
+    id: "confirm"
+- extendedWaitUntil:
+    visible: ".*Confirmed.*"
+    timeout: 10000
+# The second sample carries a handwritten correction of the amount due.
+- tapOn:
+    id: "add-sample"
+- extendedWaitUntil:
+    visible: "Handwritten correction on the paper: 57,17.*"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "save-later"
+- tapOn:
+    id: "save-later"
+- extendedWaitUntil:
+    visible: "2 receipts · 1 to check"
+    timeout: 10000

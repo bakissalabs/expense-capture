@@ -3,7 +3,7 @@
  */
 import { migrate, MIGRATIONS } from '../db/database';
 import { countExpenses, deleteExpense, getExpense, insertExpense, listExpenses, newId, updateExpense } from '../db/expenses';
-import { getDemoMode, setDemoMode } from '../db/settings';
+import { getApiUrl, getDemoMode, setApiUrl, setDemoMode } from '../db/settings';
 import { emptyFields, fieldsFromExtraction } from '../domain/expense';
 import { RECORDED } from '../extraction/demo';
 import { memoryDatabase } from '../testing/sqljs';
@@ -20,6 +20,17 @@ describe('migrations', () => {
     await migrate(db);
     const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version', []);
     expect(row?.user_version).toBe(MIGRATIONS.length);
+  });
+
+  it('upgrades a database of the first version, keeping its receipts out of sync', async () => {
+    const db = await memoryDatabase();
+    await db.execAsync(`${MIGRATIONS[0]}; PRAGMA user_version = 1;`);
+    await db.runAsync(
+      `INSERT INTO expenses (id, created_at, updated_at, source, status) VALUES ('old', '2026-12-01', '2026-12-01', 'camera', 'review')`,
+      [],
+    );
+    await migrate(db);
+    expect(await getExpense(db, 'old')).toMatchObject({ sync: 'none', remoteId: null, syncError: null });
   });
 
   it('refuses a database from a newer app', async () => {
@@ -89,5 +100,16 @@ describe('settings', () => {
     expect(await getDemoMode(db)).toBe(false);
     await setDemoMode(db, true);
     expect(await getDemoMode(db)).toBe(true);
+  });
+});
+
+describe('API address', () => {
+  it('defaults to the machine running the simulator, then keeps what the user set', async () => {
+    const db = await freshDb();
+    expect(await getApiUrl(db, 'ios')).toBe('http://localhost:8000');
+    expect(await getApiUrl(db, 'android')).toBe('http://10.0.2.2:8000');
+    await setApiUrl(db, 'http://192.168.1.20:8000');
+    await setApiUrl(db, 'http://192.168.1.21:8000');
+    expect(await getApiUrl(db, 'android')).toBe('http://192.168.1.21:8000');
   });
 });

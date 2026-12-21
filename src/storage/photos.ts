@@ -2,6 +2,9 @@ import { Directory, File, Paths } from 'expo-file-system';
 import type { ImageSourcePropType } from 'react-native';
 
 import { SAMPLE_PHOTOS } from '../demo/samples';
+import { samplePhotoName } from './samples';
+
+export { samplePhotoPath } from './samples';
 
 const FOLDER = 'receipts';
 
@@ -22,20 +25,16 @@ export async function keepPhoto(sourceUri: string, id: string): Promise<string> 
   return `${FOLDER}/${id}.jpg`;
 }
 
-const SAMPLE = 'sample:';
-
-/**
- * The stored path of a bundled demo photo. It is shown from the app bundle, not copied: in
- * an Android release build a bundled image is a resource, not a file that can be copied.
- */
-export function samplePhotoPath(name: string): string {
-  return `${SAMPLE}${name}`;
-}
-
 /** What an `Image` needs to show a stored photo, or null when the photo is unknown. */
 export function photoSource(path: string): ImageSourcePropType | null {
-  if (path.startsWith(SAMPLE)) return SAMPLE_PHOTOS[path.slice(SAMPLE.length)] ?? null;
-  return { uri: new File(Paths.document, path).uri };
+  const sample = samplePhotoName(path);
+  if (sample !== null) return SAMPLE_PHOTOS[sample] ?? null;
+  return { uri: photoUri(path) };
+}
+
+/** The file URI of a captured photo, from its stored path. */
+export function photoUri(path: string): string {
+  return new File(Paths.document, path).uri;
 }
 
 /**
@@ -44,7 +43,7 @@ export function photoSource(path: string): ImageSourcePropType | null {
  * photo left behind is harmless.
  */
 export function deletePhoto(path: string): void {
-  if (path.startsWith(SAMPLE)) return;
+  if (samplePhotoName(path) !== null) return;
   try {
     const file = new File(Paths.document, path);
     if (file.exists) file.delete();

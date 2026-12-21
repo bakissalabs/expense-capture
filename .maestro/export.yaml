@@ -1,0 +1,21 @@
+# The receipts leave the phone as a CSV file, through the share sheet.
+appId: com.bakissalabs.expensecapture
+name: export
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "add-sample"
+- scrollUntilVisible:
+    element:
+      id: "confirm"
+- tapOn:
+    id: "confirm"
+- extendedWaitUntil:
+    visible: ".*Confirmed.*"
+    timeout: 10000
+- tapOn:
+    id: "export-csv"
+- extendedWaitUntil:
+    visible: "expenses-.*"
+    timeout: 15000

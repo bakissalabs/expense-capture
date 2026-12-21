@@ -1,6 +1,7 @@
 {
   "ios": {
     "CFBundleDisplayName": "Expenses",
-    "NSCameraUsageDescription": "Expense Capture uses the camera to photograph your receipts."
+    "NSCameraUsageDescription": "Expense Capture uses the camera to photograph your receipts.",
+    "NSLocalNetworkUsageDescription": "Expense Capture connects to the extraction server you set on your local network."
   }
 }

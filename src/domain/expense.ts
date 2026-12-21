@@ -11,6 +11,25 @@ export type ExpenseStatus = 'review' | 'confirmed';
 /** Where the photo came from: the camera, or one of the bundled demo receipts. */
 export type ExpenseSource = 'camera' | 'sample';
 
+/**
+ * Where the receipt stands with the extraction API. `none`: never sent (demo mode, or typed by
+ * hand). `upload`: waiting to be sent. `remote`: on the server, followed until it settles.
+ * `done`: settled on the server, nothing left to follow.
+ */
+export type SyncState = 'none' | 'upload' | 'remote' | 'done';
+
+/** Why the last sync of a receipt did not go through. */
+export type SyncError =
+  /** No answer from the server: retried on the next sync. */
+  | { kind: 'network' }
+  /**
+   * The photo went out but no answer came in time: the server may have it already. Not sent
+   * again until the user says so, since each send makes an invoice on the server.
+   */
+  | { kind: 'unsure' }
+  /** The server refused, with its reason (in English, as the API words it). */
+  | { kind: 'refused'; detail: string };
+
 export interface Expense {
   id: string;
   createdAt: string;
@@ -30,6 +49,10 @@ export interface Expense {
   note: string;
   /** The extraction the fields were filled from, kept as returned; null when typed by hand. */
   extraction: Extraction | null;
+  /** The extraction's identifier on the server, once sent. */
+  remoteId: string | null;
+  sync: SyncState;
+  syncError: SyncError | null;
 }
 
 /** The fields the user can correct. */
@@ -63,6 +86,12 @@ export function emptyFields(currency = 'EUR'): ExpenseFields {
   return { merchant: '', number: '', issueDate: '', currency, total: '', taxTotal: '', note: '' };
 }
 
+/** A currency as a model wrote it, as a three-letter code; euros when it is not one. */
+function currencyCode(read: string): string {
+  const code = read.trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(code) ? code : 'EUR';
+}
+
 /** The fields an expense report needs, taken from what the extraction read. */
 export function fieldsFromExtraction(extraction: Extraction): ExpenseFields {
   const invoice = extraction.fields;
@@ -71,7 +100,8 @@ export function fieldsFromExtraction(extraction: Extraction): ExpenseFields {
     merchant: invoice.seller.name,
     number: invoice.number,
     issueDate: isIsoDate(invoice.issue_date) ? invoice.issue_date : '',
-    currency: invoice.currency || 'EUR',
+    // Checked here: it is shown, compared and exported as a three-letter code.
+    currency: currencyCode(invoice.currency),
     // What was paid is the grand total; amount_due can be lower after a deposit.
     total: isAmount(invoice.totals.grand_total) ? invoice.totals.grand_total : '',
     taxTotal: isAmount(invoice.totals.tax_total) ? invoice.totals.tax_total : '',

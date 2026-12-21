@@ -21,8 +21,24 @@ describe('recorded extractions', () => {
   });
 
   it('take the grand total, not the amount left to pay', () => {
-    const fields = fieldsFromExtraction(RECORDED.find((r) => r.extraction.id === 'demo-INV-081')!.extraction);
-    expect(fields).toMatchObject({ merchant: 'Cabinet Termanon SA', total: '126.42', taxTotal: '11.49', issueDate: '2026-10-14' });
+    const { extraction } = RECORDED.find((r) => r.extraction.id === 'demo-INV-003')!;
+    const paidDeposit = structuredClone(extraction);
+    paidDeposit.fields!.totals.amount_due = '479.50';
+    expect(fieldsFromExtraction(paidDeposit)).toMatchObject({
+      merchant: 'Compagnie Jarlemont EURL',
+      total: '979.50',
+      taxTotal: '51.06',
+      issueDate: '2026-08-05',
+    });
+  });
+
+  it('fall back to euros when a model reads something that is not a currency code', () => {
+    const { extraction } = RECORDED.find((r) => r.extraction.id === 'demo-INV-003')!;
+    const misread = structuredClone(extraction);
+    misread.fields!.currency = '€';
+    expect(fieldsFromExtraction(misread).currency).toBe('EUR');
+    misread.fields!.currency = ' usd';
+    expect(fieldsFromExtraction(misread).currency).toBe('USD');
   });
 
   it('flag a handwritten correction for review', () => {
@@ -30,6 +46,10 @@ describe('recorded extractions', () => {
     expect(flagged.map((r) => [r.extraction.id, r.extraction.status, corrections(r.extraction)])).toEqual([
       ['demo-INV-088', 'review', ['57,17']],
     ]);
+  });
+
+  it('know the dataset invoice each photo shows', () => {
+    expect(RECORDED.map((r) => r.datasetId)).toEqual(['INV-003', 'INV-088', 'INV-011', 'INV-023', 'INV-025']);
   });
 
   it('rotate on each capture', () => {
@@ -42,5 +62,6 @@ describe('recorded extractions', () => {
     expect(() => parseRecorded({ ...good, status: 'done' })).toThrow('unknown status');
     expect(() => parseRecorded({ ...good, fields: { ...good.fields, marks: [{ kind: 'scribble', text: '' }] } })).toThrow('marks');
     expect(() => parseRecorded({ ...good, photo: undefined })).toThrow('required');
+    expect(() => parseRecorded({ ...good, photo: 'receipt.png' })).toThrow('named after its invoice');
   });
 });

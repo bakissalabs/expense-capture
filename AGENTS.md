@@ -27,5 +27,5 @@ npx expo run:ios            # or run:android: local native build
 - `ios/` and `android/` are generated (Continuous Native Generation) and never committed. Configure native behavior in `app.json` and config plugins.
 - Every user-facing string goes in `src/i18n/messages/en.json` and `fr.json`, as an ICU message; `make check` runs i18n-gates on them.
 - Amounts are decimal strings (`12.50`) and dates ISO strings (`2026-12-21`), never floats or `Date` in storage.
-- The app makes no network call. Builds run locally, not on EAS.
+- The app calls one server only: the invoice-to-facturx API set in Settings, and only with demo mode off. Builds run locally; OTA updates are configured but never published from here.
 - Prefer recommended Expo modules over third-party libraries. Docs: https://docs.expo.dev/versions/latest/index.md

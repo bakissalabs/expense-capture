@@ -38,7 +38,10 @@ export interface Totals {
   amount_due: Num;
 }
 
-/** The API's `ExtractedInvoice`, without the line and allowance details the app ignores. */
+/**
+ * The API's `ExtractedInvoice`. The app reads none of the lines and allowances, but keeps them
+ * as returned: a correction sends the whole invoice back.
+ */
 export interface ExtractedInvoice {
   number: string;
   issue_date: string;
@@ -51,6 +54,8 @@ export interface ExtractedInvoice {
   vat: VatBreakdown[];
   totals: Totals;
   marks: Mark[];
+  lines?: unknown[];
+  allowances?: unknown[];
 }
 
 /** The API's extraction `Status`. */
@@ -66,10 +71,28 @@ export type ExtractionStatus =
   | 'failed'
   | 'submit_failed';
 
-/** What an extractor returns for one photo: the fields read and why a person must check them. */
+/** The last lifecycle status the e-invoicing platform (PA) sent for the invoice. */
+export interface PAStatus {
+  /** XP Z12-013 status code, e.g. `205`. */
+  code: string;
+  name: string;
+  at: string;
+}
+
+/**
+ * What an extractor returns for one photo: the fields read and why a person must check them.
+ * The API sends more; a recorded extraction has only the first four fields.
+ */
 export interface Extraction {
   id: string;
   status: ExtractionStatus;
   review_reasons: string[];
   fields: ExtractedInvoice | null;
+  pa_status?: PAStatus | null;
+  /** `local` or `claude`. */
+  provider?: string;
+  model?: string;
+  /** Path of the Factur-X on the API, once generated. */
+  facturx_url?: string | null;
+  error?: string | null;
 }
