@@ -44,7 +44,10 @@ Change native settings in `app.json` or a config plugin, then run prebuild again
   runs when the list opens, every 5 seconds while the server reads or sends a receipt, every
   30 while only the platform has something left to do, and on *Sync now* or a pull. While a
   receipt waits for review, a field you left empty takes what the server read; one you filled
-  in is never overwritten.
+  in is never overwritten. A receipt the server accepted with no review shows *Accepted by
+  the server* rather than *To check*, as long as its fields are still the ones it read. The
+  server's review reasons, refusals and platform statuses are shown in the app's language;
+  a wording the app does not know is shown as the server wrote it.
 - **CSV export**: *Export CSV* shares every receipt as a CSV file (UTF-8 with a byte order mark,
   ISO dates, amounts with a dot, fixed English column names, the server's status per receipt).
   A cell that a spreadsheet would run as a formula is prefixed with `'`.
@@ -52,7 +55,8 @@ Change native settings in `app.json` or a config plugin, then run prebuild again
   invoice photos, and a photo from the camera gets the next sample's fields in turn, with a
   notice saying so. One sample carries a handwritten correction of the amount due, which the
   app flags for review.
-- **English and French**, following the device language; **dark mode**, following the system.
+- **English and French**, following the device language, or the one picked for the app in
+  Android 13+ settings; **dark mode**, following the system.
 
 ### What demo mode shows
 

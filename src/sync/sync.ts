@@ -1,6 +1,6 @@
 import type { Database } from '../db/database';
 import { applySync, getExpense, listToSync, type SyncUpdate } from '../db/expenses';
-import { fieldsFromExtraction, type Expense, type SyncError } from '../domain/expense';
+import { fieldsFromExtraction, matchesReading, type Expense, type SyncError } from '../domain/expense';
 import { ApiError, NetworkError, type ExtractionApi, type ReviewAnswer } from '../extraction/api';
 import { recordedByPhoto } from '../extraction/demo';
 import type { ExtractedInvoice, Extraction, ExtractionStatus } from '../extraction/types';
@@ -55,19 +55,10 @@ export const NOTE_MAX = 1000;
 export function reviewAnswer(expense: Expense): ReviewAnswer | null {
   const extraction = expense.extraction;
   if (expense.status !== 'confirmed' || extraction?.status !== 'review' || !extraction.fields) return null;
-  const read = fieldsFromExtraction(extraction);
   // The note field stops at NOTE_MAX; a note saved before that limit is cut on whole
   // characters, never inside an emoji.
   const note = Array.from(expense.note).slice(0, NOTE_MAX).join('');
-  const same =
-    expense.merchant === read.merchant &&
-    expense.number === read.number &&
-    expense.issueDate === read.issueDate &&
-    // The raw reading: a code the app could not use was shown as EUR, which corrects it.
-    expense.currency === extraction.fields.currency &&
-    expense.total === read.total &&
-    (expense.taxTotal === read.taxTotal || expense.taxTotal === '');
-  if (same) return { action: 'approve', reviewer: REVIEWER, note };
+  if (matchesReading(expense, extraction)) return { action: 'approve', reviewer: REVIEWER, note };
   // JSON, not structuredClone: Hermes has no structuredClone.
   const invoice = JSON.parse(JSON.stringify(extraction.fields)) as ExtractedInvoice;
   invoice.seller.name = expense.merchant;

@@ -1,9 +1,12 @@
 import type { Expense } from '../domain/expense';
+import type { PAStatus } from '../extraction/types';
 import type { MessageKey, MessageValues } from '../i18n';
 
 export interface Label {
   key: MessageKey;
   values?: MessageValues;
+  /** The platform status the message names, as `status`: put in words by `platformStatus`. */
+  platform?: Pick<PAStatus, 'code' | 'name'>;
   /** Something went wrong, or waits for the user. */
   warning: boolean;
 }
@@ -29,7 +32,7 @@ export function syncLabel(expense: Expense): Label | null {
       return { key: 'sync.generated', warning: false };
     case 'submitted':
       return pa
-        ? { key: 'sync.platform', values: { status: `${pa.code} ${pa.name}` }, warning: pa.code === '210' || pa.code === '213' }
+        ? { key: 'sync.platform', platform: { code: pa.code, name: pa.name }, warning: pa.code === '210' || pa.code === '213' }
         : { key: 'sync.submitted', warning: false };
     case 'failed':
       return { key: 'sync.failed', warning: true };

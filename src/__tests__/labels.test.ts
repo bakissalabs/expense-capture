@@ -38,7 +38,7 @@ describe('syncLabel', () => {
     expect(syncLabel(read('submitted'))?.key).toBe('sync.submitted');
     expect(syncLabel(read('submitted', { code: '211', name: 'Payment sent' }))).toEqual({
       key: 'sync.platform',
-      values: { status: '211 Payment sent' },
+      platform: { code: '211', name: 'Payment sent' },
       warning: false,
     });
     expect(syncLabel(read('submitted', { code: '210', name: 'Refused' }))?.warning).toBe(true);

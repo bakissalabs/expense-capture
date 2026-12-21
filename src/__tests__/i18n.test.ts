@@ -1,9 +1,12 @@
 import { createI18n, type MessageKey } from '../i18n';
 import { LOCALES, pickLocale } from '../i18n/locales';
 import en from '../i18n/messages/en.json';
+import app from '../../app.json';
 
 const SAMPLE_VALUES = { count: 3, text: '57,17', version: '1.0.0', order: 'dayFirst', receipts: '3 receipts', toCheck: '1 to check',
   url: 'http://localhost:8000', status: '205 Approved', model: 'qwen4 (local)', reasons: 'amount', detail: 'checks fail', dataset: '1.1.0',
+  role: 'seller', value: 'FR00', siren: '223385121', expected: 'FR29223385121', due: '2026-10-15', issued: '2026-09-15',
+  line: 2, rate: '20', computed: '10.00', read: '12.00', total: '12.00',
 };
 
 describe('i18n', () => {
@@ -56,5 +59,10 @@ describe('on an engine without Intl.PluralRules, like Hermes', () => {
       expect(isolated('fr').t('list.count', { count: 1_000_000 })).toMatch(/de tickets$/);
       expect(isolated('en').t('list.count', { count: 0 })).toBe('0 receipts');
     });
+  });
+
+  it('declares to the system every language it has, so Android lists it per app', () => {
+    const plugin = app.expo.plugins.find((p) => Array.isArray(p) && p[0] === 'expo-localization');
+    expect(plugin?.[1]).toEqual({ supportedLocales: [...LOCALES] });
   });
 });

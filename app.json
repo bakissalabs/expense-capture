@@ -48,7 +48,12 @@
     "plugins": [
       "expo-router",
       "expo-sqlite",
-      "expo-localization",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": ["en", "fr"]
+        }
+      ],
       [
         "expo-camera",
         {

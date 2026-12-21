@@ -22,11 +22,11 @@ name: sync
     timeout: 20000
 - runFlow: back.yaml
 - assertVisible: "Server: ${API_URL}"
-# INV-003: read, then sent to the platform with no one to check it.
+# INV-003: read, then sent to the platform with no one to check it: accepted, not to check.
 - tapOn:
     id: "add-sample"
 - extendedWaitUntil:
-    visible: "Fields read by .* on the server.*"
+    visible: "Fields read on the server, where every check passed.*"
     timeout: 180000
 - assertVisible: "Compagnie Jarlemont EURL"
 - extendedWaitUntil:
@@ -35,6 +35,7 @@ name: sync
 - assertVisible:
     id: "share-facturx"
 - runFlow: back.yaml
+- assertVisible: "Compagnie Jarlemont EURL,.*Accepted by the server.*"
 # INV-088: a handwritten correction sends it to review. The amount written by hand breaks the
 # invoice's sums, so the server refuses it; the printed amount and a new number go through.
 - tapOn:
@@ -61,7 +62,7 @@ name: sync
     timeout: 60000
 - tapOn: "Cabinet Termanon SA,.*"
 - extendedWaitUntil:
-    visible: "The server refused: 148.98 \\+ 8.19 = 157.17, not 57.17"
+    visible: "The server refused: The total including VAT should be 157.17, not 57.17"
     timeout: 10000
 - scrollUntilVisible:
     element:
