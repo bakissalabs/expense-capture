@@ -1,0 +1,13 @@
+version = 1
+
+[i18n]
+source-locale = "en"
+brand-names = ["Expense Capture", "EUR"]
+
+# The locales the app serves are read from its code, never copied here.
+[[i18n.surfaces]]
+name = "app"
+format = "json"
+placeholders = "icu"
+files = "src/i18n/messages/{locale}.json"
+locales = { from = "src/i18n/locales.ts", pattern = "'([a-z]{2})'" }

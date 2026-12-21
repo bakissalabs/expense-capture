@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Expenses",
+    "NSCameraUsageDescription": "Expense Capture uses the camera to photograph your receipts."
+  }
+}
