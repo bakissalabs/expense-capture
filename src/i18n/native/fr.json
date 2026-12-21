@@ -1,6 +1,7 @@
 {
   "ios": {
     "CFBundleDisplayName": "Notes de frais",
-    "NSCameraUsageDescription": "Expense Capture utilise l’appareil photo pour photographier vos tickets."
+    "NSCameraUsageDescription": "Expense Capture utilise l’appareil photo pour photographier vos tickets.",
+    "NSLocalNetworkUsageDescription": "Expense Capture se connecte au serveur d’extraction que vous avez choisi sur votre réseau local."
   }
 }

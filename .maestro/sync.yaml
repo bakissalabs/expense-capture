@@ -1,0 +1,99 @@
+# Demo mode off: the extraction API reads two samples. One goes through on its own, the
+# other waits for review; the app corrects it, and both reach the platform's last status.
+# Needs the API at ${API_URL} (`make e2e` sets it).
+appId: com.bakissalabs.expensecapture
+name: sync
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "open-settings"
+- tapOn:
+    id: "demo-switch"
+- tapOn:
+    id: "server-url"
+- eraseText: 60
+- inputText: ${API_URL}
+- pressKey: Enter
+- tapOn:
+    id: "server-test"
+- extendedWaitUntil:
+    visible: "Connected: dataset .*"
+    timeout: 20000
+- runFlow: back.yaml
+- assertVisible: "Server: ${API_URL}"
+# INV-003: read, then sent to the platform with no one to check it.
+- tapOn:
+    id: "add-sample"
+- extendedWaitUntil:
+    visible: "Fields read by .* on the server.*"
+    timeout: 180000
+- assertVisible: "Compagnie Jarlemont EURL"
+- extendedWaitUntil:
+    visible: "Factur-X sent to the platform: 212 Cashed."
+    timeout: 120000
+- assertVisible:
+    id: "share-facturx"
+- runFlow: back.yaml
+# INV-088: a handwritten correction sends it to review. The amount written by hand breaks the
+# invoice's sums, so the server refuses it; the printed amount and a new number go through.
+- tapOn:
+    id: "add-sample"
+- extendedWaitUntil:
+    visible: "The server asks for a check: .*"
+    timeout: 180000
+- scrollUntilVisible:
+    element:
+      id: "field-total"
+    centerElement: true
+- tapOn:
+    id: "field-total"
+- eraseText: 20
+- inputText: "57.17"
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: "confirm"
+- tapOn:
+    id: "confirm"
+- extendedWaitUntil:
+    visible: ".*Refused by the server.*"
+    timeout: 60000
+- tapOn: "Cabinet Termanon SA,.*"
+- extendedWaitUntil:
+    visible: "The server refused: 148.98 \\+ 8.19 = 157.17, not 57.17"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "field-total"
+    centerElement: true
+- tapOn:
+    id: "field-total"
+- eraseText: 20
+- inputText: "157.17"
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: "field-number"
+    centerElement: true
+# The number is short: the tap leaves the cursor at its end.
+- tapOn:
+    id: "field-number"
+- inputText: "-B"
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: "confirm"
+- tapOn:
+    id: "confirm"
+- extendedWaitUntil:
+    notVisible: ".*(Server asks for a check|Refused by the server).*"
+    timeout: 60000
+- tapOn: "Cabinet Termanon SA,.*"
+- extendedWaitUntil:
+    visible: "Factur-X sent to the platform: 212 Cashed."
+    timeout: 120000
+- scrollUntilVisible:
+    element: "2026/0682-B"
+- runFlow: back.yaml
+- assertVisible: "2 receipts.*"

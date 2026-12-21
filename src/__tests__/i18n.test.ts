@@ -2,7 +2,9 @@ import { createI18n, type MessageKey } from '../i18n';
 import { LOCALES, pickLocale } from '../i18n/locales';
 import en from '../i18n/messages/en.json';
 
-const SAMPLE_VALUES = { count: 3, text: '57,17', version: '1.0.0', order: 'dayFirst', receipts: '3 receipts', toCheck: '1 to check' };
+const SAMPLE_VALUES = { count: 3, text: '57,17', version: '1.0.0', order: 'dayFirst', receipts: '3 receipts', toCheck: '1 to check',
+  url: 'http://localhost:8000', status: '205 Approved', model: 'qwen4 (local)', reasons: 'amount', detail: 'checks fail', dataset: '1.1.0',
+};
 
 describe('i18n', () => {
   it('formats every message in every locale', () => {

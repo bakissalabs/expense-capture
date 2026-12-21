@@ -1,0 +1,31 @@
+# Demo mode: a photo from the camera gets a demo receipt's fields, confirmed as they are.
+appId: com.bakissalabs.expensecapture
+name: capture
+---
+- launchApp:
+    clearState: true
+    permissions:
+      camera: allow
+- assertVisible: "No receipts yet"
+- tapOn:
+    id: "capture"
+- extendedWaitUntil:
+    visible:
+      id: "shutter"
+      enabled: true
+    timeout: 20000
+- tapOn:
+    id: "shutter"
+- extendedWaitUntil:
+    visible: "Demo mode: these fields are the ground truth of a sample invoice.*"
+    timeout: 20000
+- assertVisible: "Compagnie Jarlemont EURL"
+- scrollUntilVisible:
+    element:
+      id: "confirm"
+- tapOn:
+    id: "confirm"
+- extendedWaitUntil:
+    visible: ".*Confirmed.*"
+    timeout: 10000
+- assertVisible: "1 receipt"

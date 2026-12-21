@@ -1,0 +1,13 @@
+# Back to the previous screen: the header's back button on iOS, the system back on Android.
+appId: com.bakissalabs.expensecapture
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Expenses"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back

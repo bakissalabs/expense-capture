@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   Image,
@@ -14,14 +14,38 @@ import {
 } from 'react-native';
 
 import { getExpense, updateExpense } from '../../db/expenses';
+import { getDemoMode } from '../../db/settings';
 import { monthFirst } from '../../domain/dates';
 import { corrections, type Expense, type FieldError } from '../../domain/expense';
 import { fieldsFromForm, formFromFields, type ExpenseForm, type FormErrors } from '../../domain/form';
 import { removeExpense } from '../../expenses/actions';
-import { useI18n, type MessageKey } from '../../i18n';
-import { photoSource } from '../../storage/photos';
+import { anchorOf, shareFacturx, type Anchor } from '../../export/share';
+import type { ExtractionApi } from '../../extraction/api';
+import { useI18n, type I18n, type MessageKey } from '../../i18n';
+import { photoSource, photoUri } from '../../storage/photos';
+import { apiFor } from '../../sync/client';
+import { allowResend, isMoving, NOTE_MAX, syncExpense } from '../../sync/sync';
 import { useTheme } from '../../theme';
 import { Banner, Button, Field } from '../../ui/components';
+
+/** How often the receipt asks the server again while it is being read or sent. */
+const POLL_MS = 4000;
+
+/** The first notice above the fields: where they come from. */
+function originNotice(expense: Expense, t: I18n['t']): string {
+  const e = expense.extraction;
+  if (expense.sync === 'none') {
+    if (expense.source === 'sample' && e) return t('expense.demoSample');
+    return e ? t('expense.demoCapture') : t('expense.manual');
+  }
+  if (expense.sync === 'upload' || !e) {
+    return expense.syncError?.kind === 'network' ? t('expense.apiOffline') : t('expense.apiUpload');
+  }
+  if (e.status === 'queued' || e.status === 'extracting') return t('expense.apiReading');
+  if (!e.fields) return t('expense.apiFailed');
+  if (!e.model) return t('expense.apiReadUnknown');
+  return t('expense.apiRead', { model: e.provider ? `${e.model} (${e.provider})` : e.model });
+}
 
 const PAGE_RATIO = 1 / Math.SQRT2; // A4 and most receipts photographed flat
 const WIDE = 700;
@@ -54,21 +78,35 @@ export default function ExpenseDetail() {
   const { colors } = useTheme();
   const window = useWindowDimensions();
   const [expense, setExpense] = useState<Expense | null | undefined>(undefined);
-  const [form, setForm] = useState<ExpenseForm | null>(null);
+  const [stored, setStored] = useState<ExpenseForm | null>(null);
   const [errors, setErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [api, setApi] = useState<ExtractionApi | null>(null);
   const [failure, setFailure] = useState<Error | null>(null);
+  // Fields the user has typed in are never replaced by what the server reads meanwhile; the
+  // others take it.
+  const [typed, setTyped] = useState<Partial<ExpenseForm>>({});
+  const form = stored && { ...stored, ...typed };
 
-  // Handed to the root layout's error boundary, which shows it with a retry button.
-  if (failure) throw failure;
+  const show = useCallback(
+    (found: Expense | null) => {
+      setStored(found ? formFromFields(found, formatLocale) : null);
+      setExpense(found);
+    },
+    [formatLocale],
+  );
 
   useEffect(() => {
     let live = true;
     getExpense(db, id)
-      .then((found) => {
+      .then(async (found) => {
         if (!live) return;
-        setForm(found ? formFromFields(found, formatLocale) : null);
-        setExpense(found);
+        show(found);
+        // Demo mode sends nothing, not even a receipt that was waiting from before.
+        if (!found || found.sync === 'none' || (await getDemoMode(db))) return;
+        const client = await apiFor(db);
+        if (live) setApi(client);
       })
       .catch((error: unknown) => {
         if (live) setFailure(error instanceof Error ? error : new Error(String(error)));
@@ -76,7 +114,31 @@ export default function ExpenseDetail() {
     return () => {
       live = false;
     };
-  }, [db, id, formatLocale]);
+  }, [db, id, show]);
+
+  const moving = expense ? isMoving(expense) : false;
+  useEffect(() => {
+    if (!api || !expense || !moving) return;
+    let live = true;
+    const step = () =>
+      syncExpense(db, api, expense, photoUri)
+        .then(() => getExpense(db, id))
+        .then((found) => {
+          if (live) show(found);
+        })
+        .catch((error: unknown) => console.warn(error));
+    const timer = setInterval(() => void step(), POLL_MS);
+    void step();
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+    // `expense` changes on every load; restart only when it starts or stops moving.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, moving, db, id, show]);
+
+  // Handed to the root layout's error boundary, which shows it with a retry button.
+  if (failure) throw failure;
 
   if (!expense || form === null) {
     return expense === null ? (
@@ -89,7 +151,7 @@ export default function ExpenseDetail() {
   }
 
   const set = (key: keyof ExpenseForm) => (value: string) => {
-    setForm({ ...form, [key]: value });
+    setTyped({ ...typed, [key]: value });
     if (errors[key]) setErrors({ ...errors, [key]: undefined });
   };
   const errorText = (key: keyof ExpenseForm) => {
@@ -104,6 +166,13 @@ export default function ExpenseDetail() {
     setSaving(true);
     try {
       await updateExpense(db, expense.id, fields, mode === 'confirm' ? 'confirmed' : 'review');
+      // A confirmation answers the server's review: sent now if the server can be reached,
+      // otherwise at the next sync.
+      if (api && expense.sync === 'remote') {
+        void getExpense(db, expense.id)
+          .then((saved) => (saved ? syncExpense(db, api, saved, photoUri) : undefined))
+          .catch((error: unknown) => console.warn(error));
+      }
       router.back();
     } catch (error) {
       console.warn(error);
@@ -132,12 +201,37 @@ export default function ExpenseDetail() {
   };
 
   const photo = expense.photo ? photoSource(expense.photo) : null;
-  const notice =
-    expense.source === 'sample'
-      ? t('expense.demoSample')
-      : expense.extraction
-        ? t('expense.demoCapture')
-        : t('expense.manual');
+  const extraction = expense.extraction;
+  const fromServer = expense.sync !== 'none' && extraction !== null;
+  const facturx = api && extraction ? api.facturxUrl(extraction) : null;
+
+  const resend = async () => {
+    try {
+      await allowResend(db, expense);
+      const saved = await getExpense(db, expense.id);
+      show(saved);
+      if (api && saved) await syncExpense(db, api, saved, photoUri);
+      show(await getExpense(db, expense.id));
+    } catch (error) {
+      console.warn(error);
+      Alert.alert(t('error.title'), t('error.body'));
+    }
+  };
+
+  const share = async (anchor: Anchor) => {
+    if (!facturx || !extraction) return;
+    setSharing(true);
+    try {
+      if (!(await shareFacturx(facturx, extraction.fields?.number || extraction.id, anchor))) {
+        Alert.alert(t('expense.facturx'), t('list.exportUnavailable'));
+      }
+    } catch (error) {
+      console.warn(error);
+      Alert.alert(t('error.title'), t('error.body'));
+    } finally {
+      setSharing(false);
+    }
+  };
 
   return (
     <KeyboardAvoidingView
@@ -161,7 +255,29 @@ export default function ExpenseDetail() {
             />
           ) : null}
           <View style={styles.form}>
-            <Banner>{notice}</Banner>
+            <Banner>{originNotice(expense, t)}</Banner>
+            {expense.syncError?.kind === 'unsure' ? (
+              <>
+                <Banner tone="warning">{t('expense.apiUnsure')}</Banner>
+                <Button label={t('expense.sendAgain')} kind="secondary" onPress={() => void resend()} testID="send-again" />
+              </>
+            ) : null}
+            {expense.syncError?.kind === 'refused' ? (
+              <Banner tone="warning">
+                {expense.syncError.detail
+                  ? t('expense.apiRefused', { detail: expense.syncError.detail })
+                  : t('expense.apiRefusedNoDetail')}
+              </Banner>
+            ) : null}
+            {fromServer && extraction.status === 'review' && extraction.review_reasons.length > 0 ? (
+              <Banner tone="warning">{t('expense.apiReview', { reasons: extraction.review_reasons.join('; ') })}</Banner>
+            ) : null}
+            {fromServer && extraction.pa_status ? (
+              <Banner>{t('expense.platform', { status: `${extraction.pa_status.code} ${extraction.pa_status.name}` })}</Banner>
+            ) : null}
+            {facturx ? (
+              <Button label={t('expense.facturx')} kind="secondary" busy={sharing} onPress={(event) => void share(anchorOf(event))} testID="share-facturx" />
+            ) : null}
             {corrections(expense.extraction).map((text) => (
               <Banner key={text} tone="warning">
                 {t('expense.correction', { text })}
@@ -189,8 +305,8 @@ export default function ExpenseDetail() {
               error={errorText('currency')}
               testID="field-currency"
             />
-            <Field label={t('expense.number')} value={form.number} onChangeText={set('number')} autoCorrect={false} error={errorText('number')} />
-            <Field label={t('expense.note')} value={form.note} onChangeText={set('note')} multiline error={errorText('note')} />
+            <Field label={t('expense.number')} value={form.number} onChangeText={set('number')} autoCorrect={false} error={errorText('number')} testID="field-number" />
+            <Field label={t('expense.note')} value={form.note} onChangeText={set('note')} multiline maxLength={NOTE_MAX} error={errorText('note')} />
             <View style={styles.buttons}>
               <Button label={t('expense.confirm')} busy={saving} onPress={() => void save('confirm')} testID="confirm" />
               <Button label={t('expense.saveLater')} kind="secondary" disabled={saving} onPress={() => void save('later')} testID="save-later" />

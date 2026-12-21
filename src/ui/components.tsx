@@ -7,6 +7,7 @@ import {
   TextInput,
   View,
   type TextInputProps,
+  type GestureResponderEvent,
 } from 'react-native';
 
 import { useTheme } from '../theme';
@@ -23,7 +24,7 @@ export function Button({
   testID,
 }: {
   label: string;
-  onPress: () => void;
+  onPress: (event: GestureResponderEvent) => void;
   kind?: ButtonKind;
   busy?: boolean;
   disabled?: boolean;

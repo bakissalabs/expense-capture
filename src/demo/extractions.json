@@ -1,5 +1,5 @@
 {
-  "source": "invoice-to-facturx 0.1.1, dataset 1.0.0 (MIT)",
+  "source": "invoice-to-facturx 0.1.1, dataset 1.1.0 (MIT), ground truth",
   "extractions": [
     {
       "id": "demo-INV-003",
@@ -60,6 +60,78 @@
           }
         ],
         "marks": []
+      }
+    },
+    {
+      "id": "demo-INV-088",
+      "photo": "INV-088.jpg",
+      "status": "review",
+      "review_reasons": [
+        "handwritten correction on the paper: '57,17'"
+      ],
+      "fields": {
+        "allowances": [],
+        "buyer": {
+          "city": "Rennes",
+          "country": "FR",
+          "name": "Laboratoire Tauriac SA",
+          "postcode": "35000",
+          "siren": "551280472",
+          "street": "101 allée du Port",
+          "vat_id": "FR61551280472"
+        },
+        "currency": "EUR",
+        "due_date": "2026-11-20",
+        "iban": "FR7699999030108850701289030",
+        "issue_date": "2026-10-21",
+        "lines": [
+          {
+            "allowance": null,
+            "description": "Ouvrages techniques",
+            "net_amount": "148.98",
+            "number": 1,
+            "quantity": "3",
+            "unit_code": "C62",
+            "unit_price": "49.66",
+            "vat_rate": "5.5"
+          }
+        ],
+        "number": "2026/0682",
+        "payment_terms": "Paiement à 30 jours par virement. Pas d'escompte pour paiement anticipé.",
+        "seller": {
+          "city": "Bordeaux",
+          "country": "FR",
+          "name": "Cabinet Termanon SA",
+          "postcode": "33000",
+          "siren": "997746391",
+          "street": "78 allée des Tanneurs",
+          "vat_id": "FR90997746391"
+        },
+        "totals": {
+          "allowance_total": "0.00",
+          "amount_due": "157.17",
+          "grand_total": "157.17",
+          "line_total": "148.98",
+          "tax_basis": "148.98",
+          "tax_total": "8.19"
+        },
+        "vat": [
+          {
+            "rate": "5.5",
+            "tax_amount": "8.19",
+            "taxable_amount": "148.98"
+          }
+        ],
+        "marks": [
+          {
+            "kind": "correction",
+            "text": "57,17"
+          },
+          {
+            "kind": "stamp",
+            "text": "COMPTABILISÉ"
+          }
+        ]
       }
     },
     {
@@ -154,13 +226,50 @@
       }
     },
     {
-      "id": "demo-INV-052",
-      "photo": "INV-052.jpg",
+      "id": "demo-INV-023",
+      "photo": "INV-023.jpg",
       "status": "generated",
       "review_reasons": [],
       "fields": {
         "allowances": [],
         "buyer": {
+          "city": "Dijon",
+          "country": "FR",
+          "name": "Cabinet Hautrive SASU",
+          "postcode": "21000",
+          "siren": "498133719",
+          "street": "39 rue des Tanneurs",
+          "vat_id": "FR60498133719"
+        },
+        "currency": "EUR",
+        "due_date": "2026-09-20",
+        "iban": "FR7699999967645796514310029",
+        "issue_date": "2026-08-21",
+        "lines": [
+          {
+            "allowance": null,
+            "description": "Déjeuner de travail",
+            "net_amount": "389.70",
+            "number": 1,
+            "quantity": "9",
+            "unit_code": "C62",
+            "unit_price": "43.30",
+            "vat_rate": "10"
+          },
+          {
+            "allowance": null,
+            "description": "Audit de sécurité",
+            "net_amount": "3693.34",
+            "number": 2,
+            "quantity": "1",
+            "unit_code": "C62",
+            "unit_price": "3693.34",
+            "vat_rate": "20"
+          }
+        ],
+        "number": "FA-2026-0018",
+        "payment_terms": "Paiement à 30 jours par virement. Pas d'escompte pour paiement anticipé.",
+        "seller": {
           "city": "Rennes",
           "country": "FR",
           "name": "Laboratoire Tauriac SA",
@@ -169,94 +278,32 @@
           "street": "101 allée du Port",
           "vat_id": "FR61551280472"
         },
-        "currency": "EUR",
-        "due_date": "2026-10-15",
-        "iban": "FR7699999808721376575239687",
-        "issue_date": "2026-09-15",
-        "lines": [
-          {
-            "allowance": null,
-            "description": "Prestation de nettoyage",
-            "net_amount": "2017.62",
-            "number": 1,
-            "quantity": "3",
-            "unit_code": "MON",
-            "unit_price": "672.54",
-            "vat_rate": "20"
-          },
-          {
-            "allowance": null,
-            "description": "Traiteur pour séminaire",
-            "net_amount": "83.72",
-            "number": 2,
-            "quantity": "4",
-            "unit_code": "C62",
-            "unit_price": "20.93",
-            "vat_rate": "10"
-          },
-          {
-            "allowance": null,
-            "description": "Ouvrages techniques",
-            "net_amount": "456.30",
-            "number": 3,
-            "quantity": "6",
-            "unit_code": "C62",
-            "unit_price": "76.05",
-            "vat_rate": "5.5"
-          },
-          {
-            "allowance": null,
-            "description": "Location de matériel",
-            "net_amount": "740.91",
-            "number": 4,
-            "quantity": "3",
-            "unit_code": "MON",
-            "unit_price": "246.97",
-            "vat_rate": "20"
-          }
-        ],
-        "number": "FC000511",
-        "payment_terms": "Paiement à 30 jours par virement. Pas d'escompte pour paiement anticipé.",
-        "seller": {
-          "city": "Lyon",
-          "country": "FR",
-          "name": "Maison Verdalis SAS",
-          "postcode": "69003",
-          "siren": "223385121",
-          "street": "63 avenue de la Gare",
-          "vat_id": "FR29223385121"
-        },
         "totals": {
           "allowance_total": "0.00",
-          "amount_due": "3883.73",
-          "grand_total": "3883.73",
-          "line_total": "3298.55",
-          "tax_basis": "3298.55",
-          "tax_total": "585.18"
+          "amount_due": "4860.68",
+          "grand_total": "4860.68",
+          "line_total": "4083.04",
+          "tax_basis": "4083.04",
+          "tax_total": "777.64"
         },
         "vat": [
           {
             "rate": "20",
-            "tax_amount": "551.71",
-            "taxable_amount": "2758.53"
+            "tax_amount": "738.67",
+            "taxable_amount": "3693.34"
           },
           {
             "rate": "10",
-            "tax_amount": "8.37",
-            "taxable_amount": "83.72"
-          },
-          {
-            "rate": "5.5",
-            "tax_amount": "25.10",
-            "taxable_amount": "456.30"
+            "tax_amount": "38.97",
+            "taxable_amount": "389.70"
           }
         ],
         "marks": []
       }
     },
     {
-      "id": "demo-INV-081",
-      "photo": "INV-081.jpg",
+      "id": "demo-INV-025",
+      "photo": "INV-025.jpg",
       "status": "generated",
       "review_reasons": [],
       "fields": {
@@ -271,22 +318,32 @@
           "vat_id": "FR61551280472"
         },
         "currency": "EUR",
-        "due_date": "2026-11-13",
+        "due_date": "2026-09-22",
         "iban": "FR7699999030108850701289030",
-        "issue_date": "2026-10-14",
+        "issue_date": "2026-08-23",
         "lines": [
           {
             "allowance": null,
-            "description": "Traiteur pour séminaire",
-            "net_amount": "114.93",
+            "description": "Fournitures de bureau",
+            "net_amount": "157.68",
             "number": 1,
-            "quantity": "9",
+            "quantity": "4",
             "unit_code": "C62",
-            "unit_price": "12.77",
-            "vat_rate": "10"
+            "unit_price": "39.42",
+            "vat_rate": "20"
+          },
+          {
+            "allowance": null,
+            "description": "Transport de marchandises",
+            "net_amount": "1064.14",
+            "number": 2,
+            "quantity": "7",
+            "unit_code": "C62",
+            "unit_price": "152.02",
+            "vat_rate": "20"
           }
         ],
-        "number": "2026/0681",
+        "number": "2026/0680",
         "payment_terms": "Paiement à 30 jours par virement. Pas d'escompte pour paiement anticipé.",
         "seller": {
           "city": "Bordeaux",
@@ -299,95 +356,27 @@
         },
         "totals": {
           "allowance_total": "0.00",
-          "amount_due": "126.42",
-          "grand_total": "126.42",
-          "line_total": "114.93",
-          "tax_basis": "114.93",
-          "tax_total": "11.49"
+          "amount_due": "1466.18",
+          "grand_total": "1466.18",
+          "line_total": "1221.82",
+          "tax_basis": "1221.82",
+          "tax_total": "244.36"
         },
         "vat": [
           {
-            "rate": "10",
-            "tax_amount": "11.49",
-            "taxable_amount": "114.93"
+            "rate": "20",
+            "tax_amount": "244.36",
+            "taxable_amount": "1221.82"
           }
         ],
         "marks": [
           {
-            "kind": "stamp",
-            "text": "PAYÉ"
-          }
-        ]
-      }
-    },
-    {
-      "id": "demo-INV-088",
-      "photo": "INV-088.jpg",
-      "status": "review",
-      "review_reasons": [
-        "handwritten correction on the paper: '57,17'"
-      ],
-      "fields": {
-        "allowances": [],
-        "buyer": {
-          "city": "Rennes",
-          "country": "FR",
-          "name": "Laboratoire Tauriac SA",
-          "postcode": "35000",
-          "siren": "551280472",
-          "street": "101 allée du Port",
-          "vat_id": "FR61551280472"
-        },
-        "currency": "EUR",
-        "due_date": "2026-11-20",
-        "iban": "FR7699999030108850701289030",
-        "issue_date": "2026-10-21",
-        "lines": [
-          {
-            "allowance": null,
-            "description": "Ouvrages techniques",
-            "net_amount": "148.98",
-            "number": 1,
-            "quantity": "3",
-            "unit_code": "C62",
-            "unit_price": "49.66",
-            "vat_rate": "5.5"
-          }
-        ],
-        "number": "2026/0682",
-        "payment_terms": "Paiement à 30 jours par virement. Pas d'escompte pour paiement anticipé.",
-        "seller": {
-          "city": "Bordeaux",
-          "country": "FR",
-          "name": "Cabinet Termanon SA",
-          "postcode": "33000",
-          "siren": "997746391",
-          "street": "78 allée des Tanneurs",
-          "vat_id": "FR90997746391"
-        },
-        "totals": {
-          "allowance_total": "0.00",
-          "amount_due": "157.17",
-          "grand_total": "157.17",
-          "line_total": "148.98",
-          "tax_basis": "148.98",
-          "tax_total": "8.19"
-        },
-        "vat": [
-          {
-            "rate": "5.5",
-            "tax_amount": "8.19",
-            "taxable_amount": "148.98"
-          }
-        ],
-        "marks": [
-          {
-            "kind": "correction",
-            "text": "57,17"
+            "kind": "note",
+            "text": "Payé le 15/09 - vir."
           },
           {
             "kind": "stamp",
-            "text": "COMPTABILISÉ"
+            "text": "PAYÉ"
           }
         ]
       }

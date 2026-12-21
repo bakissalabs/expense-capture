@@ -1,19 +1,45 @@
 import { Link, router, Stack, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
-import { Alert, FlatList, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Alert,
+  FlatList,
+  Image,
+  Platform,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { listExpenses } from '../db/expenses';
-import { getDemoMode } from '../db/settings';
+import { getApiUrl, getDemoMode } from '../db/settings';
 import { formatDate } from '../domain/dates';
 import type { Expense } from '../domain/expense';
 import { formatAmount } from '../domain/money';
 import { addSampleExpense } from '../expenses/actions';
+import { anchorOf, shareCsv, type Anchor } from '../export/share';
 import { useI18n } from '../i18n';
-import { photoSource } from '../storage/photos';
+import { photoSource, photoUri } from '../storage/photos';
+import { apiFor } from '../sync/client';
+import { syncLabel } from '../sync/labels';
+import { isMoving, syncAll } from '../sync/sync';
 import { HEADER_MAX_SCALE, useTheme } from '../theme';
 import { Banner, Button } from '../ui/components';
+
+// A failed sync is stored on each receipt; what still escapes must not replace the list.
+const warn = (error: unknown) => console.warn(error);
+
+/** How often the list asks the server again while it reads or sends a receipt. */
+const POLL_MS = 5000;
+/** How often while only the platform has something left to do. */
+const PLATFORM_POLL_MS = 30_000;
+
+/** Still being sent or read, rather than waiting on the platform. */
+const isReading = (expense: Expense) => expense.sync === 'upload' || expense.extraction?.status !== 'submitted';
 
 /**
  * From this text size on, the photo goes above the name, the amount under it, and the buttons
@@ -30,11 +56,13 @@ function ExpenseRow({ expense, large }: { expense: Expense; large: boolean }) {
   const date = expense.issueDate ? formatDate(expense.issueDate, formatLocale) : t('list.noDate');
   const amount = formatAmount(expense.total, expense.currency, formatLocale);
   const status = t(review ? 'status.review' : 'status.confirmed');
+  const sync = syncLabel(expense);
+  const syncText = sync ? t(sync.key, sync.values) : null;
   const source = expense.photo ? photoSource(expense.photo) : null;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[title, date, amount, status].filter(Boolean).join(', ')}
+      accessibilityLabel={[title, date, amount, status, syncText].filter(Boolean).join(', ')}
       onPress={() => router.push({ pathname: '/expense/[id]', params: { id: expense.id } })}
       style={({ pressed }) => [
         styles.row,
@@ -54,6 +82,9 @@ function ExpenseRow({ expense, large }: { expense: Expense; large: boolean }) {
         <Text style={{ color: review ? colors.warning : colors.success, fontSize: 14, fontWeight: '600' }}>
           {status}
         </Text>
+        {syncText ? (
+          <Text style={{ color: sync?.warning ? colors.warning : colors.muted, fontSize: 14 }}>{syncText}</Text>
+        ) : null}
         {large && amount ? <Text style={[styles.amountBelow, { color: colors.text }]}>{amount}</Text> : null}
       </View>
       {!large && amount ? <Text style={[styles.amount, { color: colors.text }]}>{amount}</Text> : null}
@@ -69,32 +100,80 @@ export default function ExpenseList() {
   const large = useWindowDimensions().fontScale >= LARGE_TEXT;
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [demo, setDemo] = useState(true);
+  const [server, setServer] = useState<string | null>(null);
+  const [apiValid, setApiValid] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [adding, setAdding] = useState(false);
   const [failure, setFailure] = useState<Error | null>(null);
+  const live = useRef(false);
+
+  const load = useCallback(async () => {
+    const [list, demoMode, url] = await Promise.all([listExpenses(db), getDemoMode(db), getApiUrl(db, Platform.OS)]);
+    if (!live.current) return;
+    setExpenses(list);
+    setDemo(demoMode);
+    setServer(url);
+  }, [db]);
+
+  const fail = useCallback((error: unknown) => {
+    if (live.current) setFailure(error instanceof Error ? error : new Error(String(error)));
+  }, []);
+
+  /** Sends what waits, follows what the server holds, then shows the result. */
+  const sync = useCallback(
+    async (quiet: boolean, only?: (expense: Expense) => boolean) => {
+      if (await getDemoMode(db)) return;
+      const api = await apiFor(db);
+      if (live.current) setApiValid(api !== null);
+      if (!api) return;
+      if (!quiet && live.current) setSyncing(true);
+      try {
+        await syncAll(db, api, photoUri, only);
+      } finally {
+        if (live.current) setSyncing(false);
+      }
+      await load();
+    },
+    [db, load],
+  );
 
   useFocusEffect(
     useCallback(() => {
-      let live = true;
-      Promise.all([listExpenses(db), getDemoMode(db)]).then(
-        ([list, demoMode]) => {
-          if (!live) return;
-          setExpenses(list);
-          setDemo(demoMode);
-        },
-        (error: unknown) => {
-          if (live) setFailure(error instanceof Error ? error : new Error(String(error)));
-        },
-      );
+      live.current = true;
+      setFocused(true);
+      load()
+        .then(() => sync(true).catch(warn), fail);
       return () => {
-        live = false;
+        live.current = false;
+        setFocused(false);
       };
-    }, [db]),
+    }, [load, sync, fail]),
   );
+
+  const moving = expenses.filter(isMoving);
+  // A platform can take days to close an invoice: asked less often than a reading in progress.
+  const pollMs = moving.length === 0 ? null : moving.some(isReading) ? POLL_MS : PLATFORM_POLL_MS;
+  useEffect(() => {
+    if (!focused || pollMs === null) return;
+    const timer = setInterval(() => void sync(true, isMoving).catch(warn), pollMs);
+    return () => clearInterval(timer);
+  }, [focused, pollMs, sync]);
+
+  const exportCsv = async (anchor: Anchor) => {
+    try {
+      if (!(await shareCsv(expenses, anchor))) Alert.alert(t('list.export'), t('list.exportUnavailable'));
+    } catch (error) {
+      console.warn(error);
+      Alert.alert(t('error.title'), t('error.body'));
+    }
+  };
 
   const addSample = async () => {
     setAdding(true);
     try {
       const expense = await addSampleExpense(db);
+      void sync(true).catch(warn);
       router.push({ pathname: '/expense/[id]', params: { id: expense.id } });
     } catch (error) {
       console.warn(error);
@@ -108,6 +187,7 @@ export default function ExpenseList() {
   if (failure) throw failure;
 
   const toCheck = expenses.filter((e) => e.status === 'review').length;
+  const waiting = expenses.filter((e) => e.sync === 'upload').length;
 
   const actions = (
     <View
@@ -124,15 +204,14 @@ export default function ExpenseList() {
       ]}
     >
       <Button label={t('list.capture')} onPress={() => router.push('/capture')} testID="capture" />
-      {demo ? (
-        <Button
-          label={t('list.sample')}
-          kind="secondary"
-          busy={adding}
-          onPress={() => void addSample()}
-          testID="add-sample"
-        />
-      ) : null}
+      {/* Outside demo mode too: the server reads the sample invoice, which a simulator's camera cannot show it. */}
+      <Button
+        label={t('list.sample')}
+        kind="secondary"
+        busy={adding}
+        onPress={() => void addSample()}
+        testID="add-sample"
+      />
     </View>
   );
 
@@ -157,19 +236,44 @@ export default function ExpenseList() {
         keyExtractor={(e) => e.id}
         renderItem={({ item }) => <ExpenseRow expense={item} large={large} />}
         contentContainerStyle={[styles.list, large ? { paddingBottom: Math.max(insets.bottom, 16) } : null]}
+        refreshControl={
+          demo ? undefined : <RefreshControl refreshing={syncing} onRefresh={() => void sync(false).catch(warn)} />
+        }
         ListFooterComponent={large ? actions : undefined}
         ListHeaderComponent={
           <View style={styles.header}>
             {demo ? <Banner>{t('list.demoBanner')}</Banner> : null}
+            {!demo && !apiValid ? <Banner tone="warning">{t('list.apiInvalid')}</Banner> : null}
+            {!demo && apiValid ? (
+              <View style={[styles.server, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <Text style={{ color: colors.muted, fontSize: 15 }}>
+                  {[server ? t('list.syncServer', { url: server }) : null, waiting > 0 ? t('list.syncWaiting', { count: waiting }) : null]
+                    .filter(Boolean)
+                    .join('\n')}
+                </Text>
+                <Button
+                  label={syncing ? t('list.syncing') : t('list.syncNow')}
+                  kind="secondary"
+                  busy={syncing}
+                  onPress={() => void sync(false).catch(warn)}
+                  testID="sync-now"
+                />
+              </View>
+            ) : null}
             {expenses.length > 0 ? (
-              <Text style={{ color: colors.muted, fontSize: 15 }}>
-                {toCheck > 0
-                  ? t('list.summary', {
-                      receipts: t('list.count', { count: expenses.length }),
-                      toCheck: t('list.toCheck', { count: toCheck }),
-                    })
-                  : t('list.count', { count: expenses.length })}
-              </Text>
+              <View style={[styles.countRow, large ? styles.countRowStacked : null]}>
+                <Text style={{ color: colors.muted, fontSize: 15, flexShrink: 1 }}>
+                  {toCheck > 0
+                    ? t('list.summary', {
+                        receipts: t('list.count', { count: expenses.length }),
+                        toCheck: t('list.toCheck', { count: toCheck }),
+                      })
+                    : t('list.count', { count: expenses.length })}
+                </Text>
+                <Pressable accessibilityRole="button" hitSlop={12} onPress={(event) => void exportCsv(anchorOf(event))} testID="export-csv">
+                  <Text style={{ color: colors.primary, fontSize: 15, fontWeight: '600' }}>{t('list.export')}</Text>
+                </Pressable>
+              </View>
             ) : null}
           </View>
         }
@@ -191,6 +295,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   list: { padding: 16, gap: 12, maxWidth: 720, width: '100%', alignSelf: 'center' },
   header: { gap: 12 },
+  countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  countRowStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 8 },
+  server: { borderRadius: 14, borderWidth: 1, padding: 12, gap: 10 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

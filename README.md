@@ -1,8 +1,9 @@
 # expense-capture
 
-An Expo app that photographs receipts and invoices and keeps them on the phone, offline. You
-check and correct the fields, then confirm. A demo mode fills the fields from recorded
-extractions, so the app works with no server at all.
+An Expo app that photographs receipts and invoices and keeps them on the phone. The
+[invoice-to-facturx](https://github.com/bakissalabs/invoice-to-facturx) API reads them; you
+check and correct the fields, then confirm, and the invoice goes on to Factur-X and an
+e-invoicing platform. Without a server, a demo mode fills the fields from sample invoices.
 
 Work in progress: no release yet. Technical demo, not expense software, no warranty of any kind.
 
@@ -15,6 +16,7 @@ Native builds need Xcode (iOS) or Android Studio with JDK 17 (Android).
 make setup        # npm ci
 make check        # lint, types, tests, translations, app config
 npx expo run:ios  # or run:android: generates the native projects, builds, starts the app
+make e2e          # Maestro flows on the running simulator or emulator, see below
 ```
 
 `ios/` and `android/` are generated from `app.json` by `npx expo prebuild` and never committed.
@@ -29,20 +31,74 @@ Change native settings in `app.json` or a config plugin, then run prebuild again
   `12/21/2026` and `12.50` in the United States) and stored as `2026-12-21` and `12.50`.
   *Save for later* keeps a half-filled receipt; *Confirm* needs the merchant, the date and the
   total.
-- **Offline list**: everything is in SQLite on the device. Nothing is sent anywhere, and the app
-  makes no network call.
+- **Offline first**: everything is in SQLite on the device and works with no network. A photo
+  taken offline waits, and goes to the server at the next sync.
+- **Extraction and sync**, with demo mode off: the photo goes to the API set in Settings, which
+  reads it with its model (a local one by default) and runs its checks. The receipt shows
+  *Being read by the server*, then fills in with what the model read and the model's name. When
+  the server asks for a check (a handwritten correction, a failed check), confirming the
+  receipt answers it: an approval if you changed nothing, otherwise a correction of the whole
+  invoice with your fields, which the server checks again and may refuse, with its reason
+  shown on the receipt. The list then follows the invoice to its Factur-X and through the
+  platform's lifecycle statuses (XP Z12-013), and the receipt can share its Factur-X PDF. Sync
+  runs when the list opens, every 5 seconds while the server reads or sends a receipt, every
+  30 while only the platform has something left to do, and on *Sync now* or a pull. While a
+  receipt waits for review, a field you left empty takes what the server read; one you filled
+  in is never overwritten.
+- **CSV export**: *Export CSV* shares every receipt as a CSV file (UTF-8 with a byte order mark,
+  ISO dates, amounts with a dot, fixed English column names, the server's status per receipt).
+  A cell that a spreadsheet would run as a formula is prefixed with `'`.
 - **Demo mode**, on by default, in Settings: *Add a sample receipt* adds one of five bundled
-  invoice photos, shown from the app bundle, with its recorded extraction, and a photo from
-  the camera gets the next recorded extraction in turn, with a notice saying so. Without demo
-  mode, a new photo comes with empty fields to fill in. One sample carries a handwritten
-  correction of the amount due, which the app flags for review.
+  invoice photos, and a photo from the camera gets the next sample's fields in turn, with a
+  notice saying so. One sample carries a handwritten correction of the amount due, which the
+  app flags for review.
 - **English and French**, following the device language; **dark mode**, following the system.
 
-The samples come from the dataset of
-[invoice-to-facturx](https://github.com/bakissalabs/invoice-to-facturx) (MIT): its photos,
-reduced, and its ground truth in the shape of the API's `Extraction`. The fields keep the API's
-names (`seller.name`, `totals.grand_total`, `marks`), so a recorded extraction and a live one
-are the same JSON.
+### What demo mode shows
+
+The samples are invoices of the invoice-to-facturx dataset (MIT): their photos, reduced, and
+**their ground truth**, in the shape of the API's `Extraction`. Demo mode shows what each
+invoice says, not what a model read from the photo: no model runs, and a model's reading can
+differ. To see a real reading, turn demo mode off: the API then reads the same sample invoice
+from its own full photo. `scripts/demo-samples.mjs` rewrites the samples from a running API.
+The fields keep the API's names (`seller.name`, `totals.grand_total`, `marks`), so a sample
+and a real extraction are the same JSON.
+
+## The extraction server
+
+Run the [invoice-to-facturx](https://github.com/bakissalabs/invoice-to-facturx) API (`v0.1.1`)
+with its own instructions (`make up` starts it with its platform mock). Then, in Settings, turn
+demo mode off, type the server's address and tap *Save and test*. The default address reaches
+the Mac running the simulator: `http://localhost:8000` from the iOS simulator,
+`http://10.0.2.2:8000` from the Android emulator. On a phone, use the Mac's address on the
+local network.
+
+The server reads with a local model by default, so no photo leaves your network. It answers
+sample invoices from its recorded model answers, and a new photo with a live call to its model.
+Plain HTTP is allowed for this: on iOS to local network addresses only
+(`NSAllowsLocalNetworking`), on Android to any address (`usesCleartextTraffic`), since a local
+server's address is not known in advance. Use HTTPS for a server outside your network.
+
+## End-to-end tests
+
+[Maestro](https://maestro.dev) flows in `.maestro/` drive the release build on a simulator or
+emulator: `capture` (demo mode, camera), `correction` (an invalid amount, a handwritten
+correction), `sync` (two samples read by the API, one sent on its own, one corrected after
+review, both up to the platform's last status) and `export` (the CSV share sheet).
+
+```sh
+make e2e API_URL=http://localhost:8000                    # iOS simulator
+make e2e API_URL=http://10.0.2.2:8000 DEVICE=emulator-5554  # Android emulator
+```
+
+## Updates
+
+`expo-updates` is set up for over-the-air updates of the JavaScript: the runtime version
+follows the app version (`appVersion` policy), so an update only reaches builds of the same
+version, and each build asks its channel (`production` in `app.json`; `preview` and
+`production` profiles in `eas.json`). The update server's address and project ID come from
+`eas init` and `eas update:configure`; until then the app checks for nothing. No update is
+published from this repository.
 
 ## The foundation
 
@@ -59,8 +115,11 @@ What a new Expo app needs before its first feature, set up here and worth copyin
 | Translations | ICU messages with intl-messageformat; checked by [i18n-gates](https://github.com/bakissalabs/i18n-gates) for missing keys, placeholders and CLDR plural forms (French needs `many`); Hermes has no `Intl.PluralRules`, so a FormatJS polyfill adds it; the system permission text is translated too | `src/i18n/`, `i18n-gates.toml` |
 | Theme | Light and dark palettes, text contrast 4.5:1 or more on every background | `src/theme/` |
 | Large text | No fixed heights on text: buttons and fields grow with the font; from 150 % the list stacks its rows and scrolls its buttons; tablets get two columns | `src/ui/`, `src/app/` |
-| Tests | Jest with jest-expo and Testing Library; the SQL runs on a real SQLite (sql.js) | `src/__tests__/` |
+| Network | One typed client for the API contract, every extraction it returns checked against it; a timeout on each call; no answer and a refusal told apart, so only the first is retried | `src/extraction/api.ts` |
+| Sync | One receipt at a time, re-read under a lock before it moves, its server ID stored before anything else; a send that got no answer in time waits for the user rather than going again on its own | `src/sync/sync.ts` |
+| Tests | Jest with jest-expo and Testing Library; the SQL runs on a real SQLite (sql.js); Maestro for the flows on devices | `src/__tests__/`, `.maestro/` |
 | CI | `make check` on Ubuntu, no third-party action | `.github/workflows/ci.yml` |
+| Updates | expo-updates, runtime version from the app version, one channel per build profile | `app.json`, `eas.json` |
 
 Layout:
 
@@ -68,9 +127,12 @@ Layout:
 src/app/          screens: list, capture, receipt, settings
 src/domain/       amounts, dates, validation, the form; no React, no Expo
 src/db/           schema, migrations, queries, settings
-src/extraction/   the API types and the demo extractor
-src/demo/         recorded extractions and their photos (assets/demo/)
+src/extraction/   the API client, its types and the demo extractor
+src/sync/         sending receipts, following them, answering reviews
+src/export/       CSV and sharing
+src/demo/         sample invoices and their photos (assets/demo/)
 src/i18n/         locales, messages, native permission strings
+.maestro/         end-to-end flows
 ```
 
 ## License

@@ -1,0 +1,13 @@
+# `maestro test .maestro` runs these, in this order; back.yaml is a step, not a flow.
+flows:
+  - capture.yaml
+  - correction.yaml
+  - sync.yaml
+  - export.yaml
+executionOrder:
+  continueOnFailure: false
+  flowsOrder:
+    - capture
+    - correction
+    - sync
+    - export
