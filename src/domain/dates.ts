@@ -32,12 +32,14 @@ export function monthFirst(locale: string): boolean {
 /**
  * Reads a date typed by the user: ISO (`2026-12-21`), or day, month and year separated by
  * `/`, `.` or `-` in the order of the locale (`21/12/2026` in French, `12/21/2026` in
- * American English). A two-digit year is in the 2000s. Returns the ISO date or null.
+ * American English), or the same eight digits run together (`21122026`). A two-digit year is
+ * in the 2000s. Returns the ISO date or null.
  */
 export function parseDate(input: string, locale: string): string | null {
   const text = input.trim();
   if (isIsoDate(text)) return text;
-  const match = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/.exec(text);
+  const match =
+    /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/.exec(text) ?? /^(\d{2})(\d{2})(\d{4})$/.exec(text);
   if (!match) return null;
   const first = Number(match[1]);
   const second = Number(match[2]);
@@ -53,6 +55,18 @@ export function formatDate(iso: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
     new Date(Date.UTC(y, m - 1, d)),
   );
+}
+
+/**
+ * Shapes what is typed in the date field as it is typed: digits only, at most eight, with the
+ * slashes put in (`2112` becomes `21/12`). A slash appears only once a digit follows it, so
+ * deleting never gets stuck on one.
+ */
+export function maskDate(input: string): string {
+  const digits = input.replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
 }
 
 /** Formats an ISO date for an input field, in the numeric order of the locale. */

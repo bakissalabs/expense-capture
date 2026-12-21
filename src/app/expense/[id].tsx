@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -11,11 +12,12 @@ import {
   Text,
   useWindowDimensions,
   View,
+  type TextInputInstance,
 } from 'react-native';
 
 import { getExpense, updateExpense } from '../../db/expenses';
 import { getDemoMode } from '../../db/settings';
-import { monthFirst } from '../../domain/dates';
+import { maskDate, monthFirst } from '../../domain/dates';
 import { corrections, type Expense, type FieldError } from '../../domain/expense';
 import { fieldsFromForm, formFromFields, type ExpenseForm, type FormErrors } from '../../domain/form';
 import { removeExpense } from '../../expenses/actions';
@@ -63,6 +65,10 @@ function photoSize(windowWidth: number, windowHeight: number): { width: number; 
   return { width, height };
 }
 
+/** The fields in the order Next walks through them. */
+const FIELD_ORDER = ['merchant', 'issueDate', 'total', 'taxTotal', 'currency', 'number', 'note'] as const;
+type FieldKey = (typeof FIELD_ORDER)[number];
+
 const ERROR_KEYS: Record<FieldError, MessageKey> = {
   required: 'expense.errorRequired',
   amount: 'expense.errorAmount',
@@ -84,6 +90,9 @@ export default function ExpenseDetail() {
   const [sharing, setSharing] = useState(false);
   const [api, setApi] = useState<ExtractionApi | null>(null);
   const [failure, setFailure] = useState<Error | null>(null);
+  // The inputs, for Next to move the focus: filled by their ref callbacks, never read while
+  // rendering.
+  const [inputs] = useState(() => new Map<FieldKey, TextInputInstance>());
   // Fields the user has typed in are never replaced by what the server reads meanwhile; the
   // others take it.
   const [typed, setTyped] = useState<Partial<ExpenseForm>>({});
@@ -154,12 +163,33 @@ export default function ExpenseDetail() {
     setTyped({ ...typed, [key]: value });
     if (errors[key]) setErrors({ ...errors, [key]: undefined });
   };
+  const focusAfter = (key: FieldKey) => {
+    const following = FIELD_ORDER[FIELD_ORDER.indexOf(key) + 1];
+    const input = following ? inputs.get(following) : undefined;
+    if (input) input.focus();
+    else Keyboard.dismiss();
+  };
+  /**
+   * Every field but the note has a Next key, the number pads too (iOS draws it beside them):
+   * it moves to the following field, so a total is never a dead end.
+   */
+  const walk = (key: FieldKey) => ({
+    ref: (input: TextInputInstance | null) => {
+      if (input) inputs.set(key, input);
+      else inputs.delete(key);
+    },
+    ...(key === 'note'
+      ? {}
+      : { returnKeyType: 'next' as const, submitBehavior: 'submit' as const, onSubmitEditing: () => focusAfter(key) }),
+  });
   const errorText = (key: keyof ExpenseForm) => {
     const error = errors[key];
     return error ? t(ERROR_KEYS[error]) : undefined;
   };
 
   const save = async (mode: 'confirm' | 'later') => {
+    // The keyboard would hide the errors, which sit under the fields above the buttons.
+    Keyboard.dismiss();
     const { fields, errors: found } = fieldsFromForm(form, formatLocale, mode);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
@@ -236,13 +266,15 @@ export default function ExpenseDetail() {
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: colors.background }}
+      // No offset: the screen runs under the translucent header, from the top of the window.
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}
     >
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        // Scrolling puts the keyboard away, the number pads included, which have no Done key.
+        keyboardDismissMode="on-drag"
       >
         <View style={styles.columns}>
           {photo ? (
@@ -283,19 +315,22 @@ export default function ExpenseDetail() {
                 {t('expense.correction', { text })}
               </Banner>
             ))}
-            <Field label={t('expense.merchant')} value={form.merchant} onChangeText={set('merchant')} error={errorText('merchant')} testID="field-merchant" />
+            <Field {...walk('merchant')} label={t('expense.merchant')} value={form.merchant} onChangeText={set('merchant')} error={errorText('merchant')} testID="field-merchant" />
             <Field
+              {...walk('issueDate')}
               label={t('expense.date')}
               value={form.issueDate}
-              onChangeText={set('issueDate')}
+              onChangeText={(v) => set('issueDate')(maskDate(v))}
               placeholder={t('expense.datePlaceholder', { order: monthFirst(formatLocale) ? 'monthFirst' : 'dayFirst' })}
-              keyboardType="numbers-and-punctuation"
+              keyboardType="number-pad"
+              maxLength={10}
               error={errorText('issueDate')}
               testID="field-date"
             />
-            <Field label={t('expense.total')} value={form.total} onChangeText={set('total')} keyboardType="decimal-pad" error={errorText('total')} testID="field-total" />
-            <Field label={t('expense.tax')} value={form.taxTotal} onChangeText={set('taxTotal')} keyboardType="decimal-pad" error={errorText('taxTotal')} testID="field-tax" />
+            <Field {...walk('total')} label={t('expense.total')} value={form.total} onChangeText={set('total')} keyboardType="decimal-pad" error={errorText('total')} testID="field-total" />
+            <Field {...walk('taxTotal')} label={t('expense.tax')} value={form.taxTotal} onChangeText={set('taxTotal')} keyboardType="decimal-pad" error={errorText('taxTotal')} testID="field-tax" />
             <Field
+              {...walk('currency')}
               label={t('expense.currency')}
               value={form.currency}
               onChangeText={(v) => set('currency')(v.toUpperCase())}
@@ -305,8 +340,8 @@ export default function ExpenseDetail() {
               error={errorText('currency')}
               testID="field-currency"
             />
-            <Field label={t('expense.number')} value={form.number} onChangeText={set('number')} autoCorrect={false} error={errorText('number')} testID="field-number" />
-            <Field label={t('expense.note')} value={form.note} onChangeText={set('note')} multiline maxLength={NOTE_MAX} error={errorText('note')} />
+            <Field {...walk('number')} label={t('expense.number')} value={form.number} onChangeText={set('number')} autoCorrect={false} error={errorText('number')} testID="field-number" />
+            <Field {...walk('note')} label={t('expense.note')} value={form.note} onChangeText={set('note')} multiline maxLength={NOTE_MAX} error={errorText('note')} />
             <View style={styles.buttons}>
               <Button label={t('expense.confirm')} busy={saving} onPress={() => void save('confirm')} testID="confirm" />
               <Button label={t('expense.saveLater')} kind="secondary" disabled={saving} onPress={() => void save('later')} testID="save-later" />
