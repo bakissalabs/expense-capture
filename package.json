@@ -36,6 +36,11 @@
     "sql.js": "1.17.0",
     "typescript": "6.0.3"
   },
+  "overrides": {
+    "glob@10 || 13": "14.0.9",
+    "minimatch@10": "11.0.22",
+    "plist@3": "5.2.2"
+  },
   "scripts": {
     "start": "expo start",
     "ios": "expo run:ios",
