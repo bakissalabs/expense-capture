@@ -54,6 +54,8 @@ name: sync
 - eraseText: 20
 - inputText: "57.17"
 - pressKey: Enter
+# The drag puts the keyboard away: Maestro would take a button behind it for visible.
+- scroll
 - scrollUntilVisible:
     element:
       id: "confirm"
@@ -84,6 +86,7 @@ name: sync
     id: "field-number"
 - inputText: "-B"
 - pressKey: Enter
+- scroll
 - scrollUntilVisible:
     element:
       id: "confirm"
