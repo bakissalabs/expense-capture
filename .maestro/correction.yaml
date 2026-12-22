@@ -18,8 +18,7 @@ name: correction
 - eraseText: 20
 - inputText: "abc"
 - pressKey: Enter
-# The drag puts the keyboard away: Maestro would take a button behind it for visible.
-- scroll
+- runFlow: dismiss-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "confirm"
@@ -34,7 +33,7 @@ name: correction
 - eraseText: 20
 - inputText: "979.50"
 - pressKey: Enter
-- scroll
+- runFlow: dismiss-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "confirm"

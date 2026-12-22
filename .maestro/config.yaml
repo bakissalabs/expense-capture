@@ -1,4 +1,5 @@
-# `maestro test .maestro` runs these, in this order; back.yaml is a step, not a flow.
+# `maestro test .maestro` runs these, in this order; back.yaml and dismiss-keyboard.yaml
+# are steps, not flows.
 flows:
   - capture.yaml
   - correction.yaml

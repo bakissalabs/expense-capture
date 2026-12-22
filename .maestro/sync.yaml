@@ -54,8 +54,7 @@ name: sync
 - eraseText: 20
 - inputText: "57.17"
 - pressKey: Enter
-# The drag puts the keyboard away: Maestro would take a button behind it for visible.
-- scroll
+- runFlow: dismiss-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "confirm"
@@ -77,16 +76,19 @@ name: sync
 - eraseText: 20
 - inputText: "157.17"
 - pressKey: Enter
+# The drags end at the bottom of the form, below this field on a small screen.
+- runFlow: dismiss-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "field-number"
+    direction: UP
     centerElement: true
 # The number is short: the tap leaves the cursor at its end.
 - tapOn:
     id: "field-number"
 - inputText: "-B"
 - pressKey: Enter
-- scroll
+- runFlow: dismiss-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "confirm"
