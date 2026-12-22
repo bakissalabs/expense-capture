@@ -1,0 +1,13 @@
+# Drags the form to put the keyboard away: Maestro takes a button behind it for visible.
+# The drag starts above the keyboard, or it would type a digit. Twice: iOS hides the keyboard
+# while Maestro types and shows it again at the next touch, so the first drag can open it.
+appId: com.bakissalabs.expensecapture
+---
+- repeat:
+    times: 2
+    commands:
+      - waitForAnimationToEnd
+      - swipe:
+          start: 50%, 45%
+          end: 50%, 20%
+- waitForAnimationToEnd
