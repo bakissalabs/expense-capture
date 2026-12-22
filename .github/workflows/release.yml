@@ -31,6 +31,9 @@ defaults:
 env:
   # Pinned: zipalign -P needs 35 or later, and the runner's newest version moves.
   BUILD_TOOLS: "36.0.0"
+  # The demo key's certificate, public, also in the README: another key fails the release, since
+  # Android would refuse its APK as an update.
+  CERT_SHA256: c2c1d4d455af6ab16e11dd4910b9ef3ea6eca337c1de1243831e7c57542a2d70
 
 jobs:
   ci:
@@ -114,8 +117,10 @@ jobs:
           name: unsigned
           path: unsigned/
       - name: Install the build tools
+        # Not `yes |`: sdkmanager closes the pipe first, which pipefail counts as a failure.
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;$BUILD_TOOLS" >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;$BUILD_TOOLS" \
+            < <(yes 2>/dev/null) >/dev/null
       - name: Sign with the demo key
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -133,10 +138,9 @@ jobs:
           "$tools/apksigner" verify --verbose --print-certs "out/$NAME" | tee "$RUNNER_TEMP/certs.txt"
           # The signer's label depends on the build-tools version (Signer #1, V3.0 Signer).
           grep -qx 'Number of signers: 1' "$RUNNER_TEMP/certs.txt"
-          grep -q 'certificate DN: CN=Expense Capture demo$' "$RUNNER_TEMP/certs.txt"
           grep -m1 'certificate SHA-256 digest:' "$RUNNER_TEMP/certs.txt" \
             | sed 's/.*digest: //' >out/signing-certificate.sha256
-          grep -qxE '[0-9a-f]{64}' out/signing-certificate.sha256
+          grep -qx "$CERT_SHA256" out/signing-certificate.sha256
           (cd out && sha256sum "$NAME" | tee "$NAME.sha256")
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:

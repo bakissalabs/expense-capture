@@ -31,8 +31,9 @@ It fails unless the file was built by this repository's release workflow, from t
 APK: open it on the phone and allow installs from that app when Android asks, or over USB with
 `adb install expense-capture-v0.1.0.apk`. It runs on Android 7 or later, phones and x86_64
 emulators. The app opens in demo mode, with no server: *Add a sample receipt*, or photograph
-any receipt and get the next sample's fields. The release notes give the SHA-256 of the
-signing certificate, which `apksigner verify --print-certs` shows for the downloaded APK.
+any receipt and get the next sample's fields. Every release is signed with
+the same demo key; `apksigner verify --print-certs` must show its certificate's SHA-256:
+`c2c1d4d455af6ab16e11dd4910b9ef3ea6eca337c1de1243831e7c57542a2d70`.
 
 **3. On iOS, and the whole chain, from the source.** No iOS build is distributed. With Xcode,
 run the app in the simulator (or on your own iPhone, signed with your team):
