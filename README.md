@@ -149,6 +149,10 @@ make e2e API_URL=http://localhost:8000                    # iOS simulator
 make e2e API_URL=http://10.0.2.2:8000 DEVICE=emulator-5554  # Android emulator
 ```
 
+They drive the build already on the device, which may be an old one. Add `APP=` with the path
+of the `.apk` or simulator `.app`, and `DEVICE=`, to install it there first; the run stops if
+the install fails.
+
 ## Updates
 
 `expo-updates` is set up for over-the-air updates of the JavaScript: the runtime version

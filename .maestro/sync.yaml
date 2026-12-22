@@ -28,12 +28,14 @@ name: sync
 - extendedWaitUntil:
     visible: "Fields read on the server, where every check passed.*"
     timeout: 180000
-- assertVisible: "Compagnie Jarlemont EURL"
 - extendedWaitUntil:
     visible: "Factur-X sent to the platform: 212 Cashed."
     timeout: 120000
 - assertVisible:
     id: "share-facturx"
+# Under the fold on a small phone.
+- scrollUntilVisible:
+    element: "Compagnie Jarlemont EURL"
 - runFlow: back.yaml
 - assertVisible: "Compagnie Jarlemont EURL,.*Accepted by the server.*"
 # INV-088: a handwritten correction sends it to review. The amount written by hand breaks the
