@@ -19,7 +19,7 @@ at the bottom, no voice. The waits for the server are cut; nothing else is.
 | 40–62 s | Review | *Add a sample receipt* (INV-088): *Fields read by …*, with the model's name, and *The server asks for a check* (a handwritten amount). The total is typed as 57.17, *Confirm*: *The server refused: The total including VAT should be 157.17, not 57.17.* Corrected to 157.17, number `-B`, *Confirm*. | *A sample with a handwritten correction: a person checks. A wrong amount is refused, with the reason.* |
 | 62–74 s | Factur-X | INV-088 reaches *212 Cashed*; *Share the Factur-X*, then *Print* in the share sheet, whose preview shows the PDF. | *The corrected invoice goes out as Factur-X (EN 16931).* |
 | 74–82 s | CSV | Back to the list, *Export CSV*: the share sheet with `expenses-….csv`. | *Every receipt, with its status, as a CSV file.* |
-| 82–90 s | End | The repository's address and *Try it: Android APK, or iOS from the source.* | *The APK opens in demo mode: sample invoices, no server needed.* |
+| 82–90 s | End | The repository's address and *Try it: Android APK, or iOS from the source.* In small type: *Waits are cut. Sample invoices replay recorded answers of the local model.* | *The APK opens in demo mode: sample invoices, no server needed.* |
 
 ## Recording plan
 
