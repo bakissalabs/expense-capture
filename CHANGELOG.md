@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [0.1.0] - 2026-12-21
+## [0.1.0] - 2026-12-23
 
 First release. Android: a signed APK on the release page, with a build provenance attestation.
 iOS: build it from the source.
@@ -26,5 +26,7 @@ iOS: build it from the source.
 
 - A network cut right after a receipt is sent can send the invoice twice, until
   invoice-to-facturx accepts an idempotency key.
+- The app cannot correct every field the server checks: a misread SIREN, IBAN or VAT breakdown
+  means a new photo, or a correction in the server's review page.
 
 [0.1.0]: https://github.com/bakissalabs/expense-capture/releases/tag/v0.1.0
