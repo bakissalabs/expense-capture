@@ -3,7 +3,7 @@ import { LOCALES, pickLocale } from '../i18n/locales';
 import en from '../i18n/messages/en.json';
 import app from '../../app.json';
 
-const SAMPLE_VALUES = { count: 3, text: '57,17', version: '1.0.0', order: 'dayFirst', receipts: '3 receipts', toCheck: '1 to check',
+const SAMPLE_VALUES = { count: 3, text: '57,17', version: '1.0.0', order: 'dayFirst', receipts: '3 invoices', toCheck: '1 to check',
   url: 'http://localhost:8000', status: '205 Approved', model: 'qwen4 (local)', reasons: 'amount', detail: 'checks fail', dataset: '1.1.0',
   role: 'seller', value: 'FR00', siren: '223385121', expected: 'FR29223385121', due: '2026-10-15', issued: '2026-09-15',
   line: 2, rate: '20', computed: '10.00', read: '12.00', total: '12.00',
@@ -20,11 +20,11 @@ describe('i18n', () => {
   });
 
   it('uses the plural forms of each language', () => {
-    expect(createI18n('en').t('list.count', { count: 1 })).toBe('1 receipt');
-    expect(createI18n('en').t('list.count', { count: 2 })).toBe('2 receipts');
-    expect(createI18n('fr').t('list.count', { count: 0 })).toBe('0 ticket');
-    expect(createI18n('fr').t('list.count', { count: 2 })).toBe('2 tickets');
-    expect(createI18n('fr').t('list.count', { count: 1_000_000 })).toMatch(/^1\s000\s000 de tickets$/);
+    expect(createI18n('en').t('list.count', { count: 1 })).toBe('1 invoice');
+    expect(createI18n('en').t('list.count', { count: 2 })).toBe('2 invoices');
+    expect(createI18n('fr').t('list.count', { count: 0 })).toBe('0 facture');
+    expect(createI18n('fr').t('list.count', { count: 2 })).toBe('2 factures');
+    expect(createI18n('fr').t('list.count', { count: 1_000_000 })).toMatch(/^1\s000\s000 de factures$/);
   });
 
   it('writes the date pattern in the order of the region, in the words of the language', () => {
@@ -55,9 +55,9 @@ describe('on an engine without Intl.PluralRules, like Hermes', () => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { createI18n: isolated } = require('../i18n') as typeof import('../i18n');
       expect(Intl.PluralRules).not.toBe(native);
-      expect(isolated('fr').t('list.count', { count: 1 })).toBe('1 ticket');
-      expect(isolated('fr').t('list.count', { count: 1_000_000 })).toMatch(/de tickets$/);
-      expect(isolated('en').t('list.count', { count: 0 })).toBe('0 receipts');
+      expect(isolated('fr').t('list.count', { count: 1 })).toBe('1 facture');
+      expect(isolated('fr').t('list.count', { count: 1_000_000 })).toMatch(/de factures$/);
+      expect(isolated('en').t('list.count', { count: 0 })).toBe('0 invoices');
     });
   });
 

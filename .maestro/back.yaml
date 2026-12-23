@@ -5,7 +5,7 @@ appId: com.bakissalabs.expensecapture
     when:
       platform: iOS
     commands:
-      - tapOn: "Expenses"
+      - tapOn: "Invoices"
 - runFlow:
     when:
       platform: Android

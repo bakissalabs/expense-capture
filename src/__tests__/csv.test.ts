@@ -75,6 +75,6 @@ describe('CSV export', () => {
   });
 
   it('names the file after the day', () => {
-    expect(csvFileName('2026-12-21')).toBe('expenses-2026-12-21.csv');
+    expect(csvFileName('2026-12-21')).toBe('invoices-2026-12-21.csv');
   });
 });

@@ -173,7 +173,7 @@ jobs:
           cert=$(cat out/signing-certificate.sha256)
           sum=$(cut -d' ' -f1 "out/$NAME.sha256")
           cat >notes.md <<EOF
-          Android APK of Expense Capture $TAG, built and signed by this repository's release
+          Android APK of Invoice Scan $TAG, built and signed by this repository's release
           workflow. It opens in demo mode, with no server. See the README, *Try it*, to install it
           on a phone or an emulator.
 
@@ -187,7 +187,7 @@ jobs:
           - SHA-256 of the APK: \`$sum\`
           - SHA-256 of the signing certificate: \`$cert\`
 
-          Known limit: a network cut right after a receipt is sent can send the invoice twice,
+          Known limit: a network cut right after an invoice is sent can send it twice,
           until the invoice-to-facturx API takes an idempotency key.
           EOF
           # A release already there (a re-run, or one written by hand) keeps its notes.

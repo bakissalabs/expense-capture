@@ -11,7 +11,7 @@ iOS: build it from the source.
 
 ### Added
 
-- Receipt capture with the camera, kept on the phone in SQLite, usable offline.
+- Invoice capture with the camera, kept on the phone in SQLite, usable offline.
 - Manual correction of merchant, date, total, VAT, currency, number and note, typed the way the
   device's region writes them.
 - Demo mode, on by default: five sample invoices, no server and no network.
@@ -19,12 +19,12 @@ iOS: build it from the source.
   review when in doubt, refuses an invoice whose sums do not add up, makes the Factur-X and
   sends it to an e-invoicing platform. The app follows the platform's statuses and shares the
   Factur-X PDF.
-- CSV export of every receipt with its status.
+- CSV export of every invoice with its status.
 - English and French, including the app language picked in Android 13+ settings; dark mode.
 
 ### Known issues
 
-- A network cut right after a receipt is sent can send the invoice twice, until
+- A network cut right after an invoice is sent can send it twice, until
   invoice-to-facturx accepts an idempotency key.
 - The app cannot correct every field the server checks: a misread SIREN, IBAN or VAT breakdown
   means a new photo, or a correction in the server's review page.

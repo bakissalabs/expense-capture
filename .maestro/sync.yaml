@@ -104,4 +104,4 @@ name: sync
 - scrollUntilVisible:
     element: "2026/0682-B"
 - runFlow: back.yaml
-- assertVisible: "2 receipts.*"
+- assertVisible: "2 invoices.*"

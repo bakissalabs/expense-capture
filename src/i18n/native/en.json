@@ -1,7 +1,10 @@
 {
   "ios": {
-    "CFBundleDisplayName": "Expenses",
-    "NSCameraUsageDescription": "Expense Capture uses the camera to photograph your receipts.",
-    "NSLocalNetworkUsageDescription": "Expense Capture connects to the extraction server you set on your local network."
+    "CFBundleDisplayName": "Invoice Scan",
+    "NSCameraUsageDescription": "Invoice Scan uses the camera to photograph your invoices.",
+    "NSLocalNetworkUsageDescription": "Invoice Scan connects to the extraction server you set on your local network."
+  },
+  "android": {
+    "app_name": "Invoice Scan"
   }
 }

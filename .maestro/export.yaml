@@ -1,4 +1,4 @@
-# The receipts leave the phone as a CSV file, through the share sheet.
+# The invoices leave the phone as a CSV file, through the share sheet.
 appId: com.bakissalabs.expensecapture
 name: export
 ---
@@ -17,5 +17,5 @@ name: export
 - tapOn:
     id: "export-csv"
 - extendedWaitUntil:
-    visible: "expenses-.*"
+    visible: "invoices-.*"
     timeout: 15000
