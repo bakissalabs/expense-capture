@@ -38,7 +38,8 @@ function fakeApi(script: Partial<Record<keyof ExtractionApi, (...args: never[]) 
       return (answer as (...a: unknown[]) => unknown)(...args);
     });
   const api = {
-    health: handler('health'),
+    // Asked before every send, so not counted in `calls`.
+    health: script.health ?? (async () => ({ dataset: '1.1.0' })),
     extractPhoto: handler('extractPhoto'),
     extractDataset: handler('extractDataset'),
     get: handler('get'),
@@ -248,6 +249,24 @@ describe('sending a receipt', () => {
 
     await allowResend(db, unsure);
     await syncExpense(db, online.api, expense, fileUri);
+    expect(await getExpense(db, expense.id)).toMatchObject({ sync: 'remote', remoteId: 'r1', syncError: null });
+  });
+
+  it('sends nothing to a server that does not answer, and sends at the next sync', async () => {
+    const db = await apiModeDb();
+    const expense = await sample088(db);
+    const silent = fakeApi({
+      health: () => {
+        throw new NetworkError(new Error('timeout'), true);
+      },
+    });
+    await syncExpense(db, silent.api, expense, fileUri);
+    expect(silent.calls).toEqual([]);
+    const waiting = (await getExpense(db, expense.id))!;
+    expect(waiting).toMatchObject({ sync: 'upload', syncError: { kind: 'network' } });
+
+    const online = fakeApi({ extractDataset: () => read('queued', { fields: null }) });
+    await syncAll(db, online.api, fileUri);
     expect(await getExpense(db, expense.id)).toMatchObject({ sync: 'remote', remoteId: 'r1', syncError: null });
   });
 

@@ -112,6 +112,9 @@ async function sync(db: Database, api: ExtractionApi, id: string, fileUri: FileU
   try {
     let extraction: Extraction;
     if (state === 'upload') {
+      // With no answer to this, nothing was sent: the next sync tries again. A send with no
+      // answer in time would wait for the user instead.
+      await api.health();
       try {
         extraction = await send(api, expense, fileUri);
       } catch (error) {

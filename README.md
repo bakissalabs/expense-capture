@@ -183,7 +183,7 @@ What a new Expo app needs before its first feature, set up here and worth copyin
 | Theme | Light and dark palettes, text contrast 4.5:1 or more on every background | `src/theme/` |
 | Large text | No fixed heights on text: buttons and fields grow with the font; from 150 % the list stacks its rows and scrolls its buttons; tablets get two columns | `src/ui/`, `src/app/` |
 | Network | One typed client for the API contract, every extraction it returns checked against it; a timeout on each call; no answer and a refusal told apart, so only the first is retried | `src/extraction/api.ts` |
-| Sync | One receipt at a time, re-read under a lock before it moves, its server ID stored before anything else; a send that got no answer in time waits for the user rather than going again on its own | `src/sync/sync.ts` |
+| Sync | One receipt at a time, re-read under a lock before it moves, its server ID stored before anything else; the server checked before a send, and one that got no answer in time waits for the user rather than going again on its own | `src/sync/sync.ts` |
 | Tests | Jest with jest-expo and Testing Library; the SQL runs on a real SQLite (sql.js); Maestro for the flows on devices | `src/__tests__/`, `.maestro/` |
 | CI | `make check` on Ubuntu, no third-party action | `.github/workflows/ci.yml` |
 | Updates | expo-updates, runtime version from the app version, one channel per build profile | `app.json`, `eas.json` |
