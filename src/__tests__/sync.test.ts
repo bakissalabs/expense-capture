@@ -252,12 +252,16 @@ describe('sending a receipt', () => {
     expect(await getExpense(db, expense.id)).toMatchObject({ sync: 'remote', remoteId: 'r1', syncError: null });
   });
 
-  it('sends nothing to a server that does not answer, and sends at the next sync', async () => {
+  it.each([
+    ['does not answer', new NetworkError(new Error('timeout'), true)],
+    ['answers that the page does not exist', new ApiError(404, 'Not Found')],
+    ['is not an invoice-to-facturx server', new ApiError(200, 'not an invoice-to-facturx server')],
+  ])('sends nothing to a server that %s, and sends at the next sync', async (_, error) => {
     const db = await apiModeDb();
     const expense = await sample088(db);
     const silent = fakeApi({
       health: () => {
-        throw new NetworkError(new Error('timeout'), true);
+        throw error;
       },
     });
     await syncExpense(db, silent.api, expense, fileUri);
