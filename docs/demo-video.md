@@ -14,14 +14,14 @@ typing is slightly sped up, and some images are held long enough to read.
 
 | Time | Step | On screen | Captions |
 |---|---|---|---|
-| 0:00 | Title | The app icon, the name, one line: *Receipts to Factur-X, offline first.* | — |
+| 0:00 | Title | The app icon, the name, one line: *Invoices to Factur-X, offline first.* | — |
 | 0:03 | 1 · Open | The phone's home screen, a tap on the icon, the empty list and its demo mode notice. | *The app opens in demo mode: it works with no server.* |
 | 0:10 | 2 · Connect | Settings: demo mode off, the server's address, *Save and test*, *Connected: dataset 1.1.0*, then back to the list. | *In Settings, turn demo mode off…* / *…and connect the app to your server: the invoice-to-facturx API.* |
-| 0:22 | 3 · Read | *Add a sample receipt* (INV-003): the fields fill in, *212 Cashed*, then *Accepted by the server* in the list. | *Add a sample invoice: its photo goes to the server.* / *The fields fill in from a local model's recorded answer. The server checks the sums.* / *Every check passed: the Factur-X goes to the e-invoicing platform.* / *Accepted, with nothing to type.* |
-| 0:43 | 4 · Check | *Add a sample receipt* (INV-088), a handwritten amount: *The server asks for a check*. The total is typed as 57.17 and refused; it is corrected to 157.17, the number gets `-B`, and it is confirmed again. | *Second sample: someone corrected the amount by hand.* / *The server does not guess: it asks a person to check.* / *Type the handwritten amount, 57.17…* / *…and confirm.* / *The server refuses it.* / *Open it to see why: the sums give 157.17.* / *Type the right total.* / *A corrected invoice needs a new number: add “-B”.* / *Confirm again: this time it goes through.* |
+| 0:22 | 3 · Read | *Add a sample invoice* (INV-003): the fields fill in, *212 Cashed*, then *Accepted by the server* in the list. | *Add a sample invoice: its photo goes to the server.* / *The fields fill in from a local model's recorded answer. The server checks the sums.* / *Every check passed: the Factur-X goes to the e-invoicing platform.* / *Accepted, with nothing to type.* |
+| 0:43 | 4 · Check | *Add a sample invoice* (INV-088), a handwritten amount: *The server asks for a check*. The total is typed as 57.17 and refused; it is corrected to 157.17, the number gets `-B`, and it is confirmed again. | *Second sample: someone corrected the amount by hand.* / *The server does not guess: it asks a person to check.* / *Type the handwritten amount, 57.17…* / *…and confirm.* / *The server refuses it.* / *Open it to see why: the sums give 157.17.* / *Type the right total.* / *A corrected invoice needs a new number: add “-B”.* / *Confirm again: this time it goes through.* |
 | 1:31 | 5 · Send | INV-088 at *212 Cashed*, *Share the Factur-X*, then *Print* in the share sheet, whose preview shows the PDF. | *The platform has it: status 212, cashed.* / *Open it, and share the Factur-X…* / *…a PDF that also carries the invoice data (EN 16931).* |
-| 1:51 | 6 · Export | Back to the list, *Export CSV*: the share sheet with `expenses-….csv`. | *Back to the list, to export every receipt as a CSV file.* |
-| 1:58 | 7 · Your own invoices | *Scan a receipt*: the camera, *Take photo*, the photo in the receipt, being read by the server. | *For a paper invoice, scan it: take a photo.* / *The photo goes to the server. You check what it read.* |
+| 1:51 | 6 · Export | Back to the list, *Export CSV*: the share sheet with `invoices-….csv`. | *Back to the list, to export every invoice as a CSV file.* |
+| 1:58 | 7 · Your own invoices | *Scan an invoice*: the camera, *Take photo*, the photo on the invoice's screen, being read by the server. | *For a paper invoice, scan it: take a photo.* / *The photo goes to the server. You check what it read.* |
 | 2:07 | End | The repository's address, *Try it: Android APK, or iOS from the source.* and *The APK opens in demo mode: sample invoices, no server needed.* In small type: *Waits are cut. Sample invoices replay recorded answers of a local model. The e-invoicing platform is a mock.* | — |
 
 ## Recording plan
@@ -39,7 +39,7 @@ typing is slightly sped up, and some images are held long enough to read.
    background, about 1300 px wide, and start the emulator with
    `-camera-back imagefile:<that image>`. A larger image can time out when the photo is taken.
 4. **Order of the takes.** Steps 1 to 6 in order, on a fresh install, without clearing the list:
-   *Add a sample receipt* picks the sample from the number of receipts already in it (INV-003
+   *Add a sample invoice* picks the sample from the number of invoices already in it (INV-003
    first, then INV-088). The photo comes last, once the camera preview shows an image.
 5. **Recording.** `adb shell screenrecord --bit-rate 16000000 /sdcard/take.mp4` (three minutes
    at most per take), then `adb pull`. Drive the taps from a script that logs the time and place

@@ -1,7 +1,10 @@
 {
   "ios": {
-    "CFBundleDisplayName": "Notes de frais",
-    "NSCameraUsageDescription": "Expense Capture utilise l’appareil photo pour photographier vos tickets.",
-    "NSLocalNetworkUsageDescription": "Expense Capture se connecte au serveur d’extraction que vous avez choisi sur votre réseau local."
+    "CFBundleDisplayName": "Scan Facture",
+    "NSCameraUsageDescription": "Scan Facture utilise l’appareil photo pour photographier vos factures.",
+    "NSLocalNetworkUsageDescription": "Scan Facture se connecte au serveur d’extraction que vous avez choisi sur votre réseau local."
+  },
+  "android": {
+    "app_name": "Scan Facture"
   }
 }

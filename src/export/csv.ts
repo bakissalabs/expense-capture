@@ -28,7 +28,7 @@ function cell(value: string): string {
 }
 
 /**
- * The receipts as CSV (RFC 4180, CRLF line ends), oldest first, with a byte order mark so a
+ * The invoices as CSV (RFC 4180, CRLF line ends), oldest first, with a byte order mark so a
  * spreadsheet reads the accents as UTF-8. Amounts are not passed through `cell`'s formula
  * guard: they are checked decimals, and a refund starts with a minus.
  */
@@ -56,5 +56,5 @@ export function expensesToCsv(expenses: readonly Expense[]): string {
 
 /** The file name of an export made on `day` (ISO date). */
 export function csvFileName(day: string): string {
-  return `expenses-${day}.csv`;
+  return `invoices-${day}.csv`;
 }

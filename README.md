@@ -1,6 +1,6 @@
 # expense-capture
 
-An Expo app that photographs receipts and invoices and keeps them on the phone. The
+An Expo app, *Invoice Scan* on the phone, that photographs invoices and keeps them there. The
 [invoice-to-facturx](https://github.com/bakissalabs/invoice-to-facturx) API reads them; you
 check and correct the fields, then confirm, and the invoice goes on to Factur-X and an
 e-invoicing platform. Without a server, a demo mode fills the fields from sample invoices.
@@ -30,8 +30,8 @@ gh attestation verify expense-capture-v0.1.0.apk --repo bakissalabs/expense-capt
 It fails unless the file was built by this repository's release workflow, from the tag. Then install the
 APK: open it on the phone and allow installs from that app when Android asks, or over USB with
 `adb install expense-capture-v0.1.0.apk`. It runs on Android 7 or later, phones and x86_64
-emulators. The app opens in demo mode, with no server: *Add a sample receipt*, or photograph
-any receipt and get the next sample's fields. Every release is signed with
+emulators. The app opens in demo mode, with no server: *Add a sample invoice*, or photograph
+any invoice and get the next sample's fields. Every release is signed with
 the same demo key; `apksigner verify --print-certs` must show its certificate's SHA-256:
 `c2c1d4d455af6ab16e11dd4910b9ef3ea6eca337c1de1243831e7c57542a2d70`.
 
@@ -54,14 +54,14 @@ since nothing goes to a store.
 
 ### Known limits
 
-Sending is retried after a network error. If the connection drops right after a receipt was
+Sending is retried after a network error. If the connection drops right after an invoice was
 sent, before the server's answer arrives, the app cannot tell whether it arrived and sends it
 again, so the server can create the invoice twice. This holds until invoice-to-facturx accepts
 an idempotency key (planned for its `v0.1.2`). A send that simply got no answer in time is not
 retried on its own: it waits for *Send again*.
 
 The app corrects the merchant, date, total, VAT, currency, number and note. If the server misread
-another field it checks (a SIREN, an IBAN, the VAT breakdown), it keeps refusing the receipt: take
+another field it checks (a SIREN, an IBAN, the VAT breakdown), it keeps refusing the invoice: take
 the photo again, or correct the field in the server's own review page.
 
 ## Quick start
@@ -86,29 +86,29 @@ Change native settings in `app.json` or a config plugin, then run prebuild again
 - **Correct**: merchant, date, total paid, VAT, currency, number and a note. Dates and amounts
   are typed the way the device's region writes them (`21/12/2026` and `12,50` in France,
   `12/21/2026` and `12.50` in the United States) and stored as `2026-12-21` and `12.50`.
-  *Save for later* keeps a half-filled receipt; *Confirm* needs the merchant, the date and the
+  *Save for later* keeps a half-filled invoice; *Confirm* needs the merchant, the date and the
   total.
 - **Offline first**: everything is in SQLite on the device and works with no network. A photo
   taken offline waits, and goes to the server at the next sync.
 - **Extraction and sync**, with demo mode off: the photo goes to the API set in Settings, which
-  reads it with its model (a local one by default) and runs its checks. The receipt shows
+  reads it with its model (a local one by default) and runs its checks. The invoice shows
   *Being read by the server*, then fills in with what the model read and the model's name. When
   the server asks for a check (a handwritten correction, a failed check), confirming the
-  receipt answers it: an approval if you changed nothing, otherwise a correction of the whole
+  invoice answers it: an approval if you changed nothing, otherwise a correction of the whole
   invoice with your fields, which the server checks again and may refuse, with its reason
-  shown on the receipt. The list then follows the invoice to its Factur-X and through the
-  platform's lifecycle statuses (XP Z12-013), and the receipt can share its Factur-X PDF. Sync
-  runs when the list opens, every 5 seconds while the server reads or sends a receipt, every
-  30 while only the platform has something left to do, and on *Sync now* or a pull. While a
-  receipt waits for review, a field you left empty takes what the server read; one you filled
-  in is never overwritten. A receipt the server accepted with no review shows *Accepted by
+  shown on the invoice. The list then follows the invoice to its Factur-X and through the
+  platform's lifecycle statuses (XP Z12-013), and you can share its Factur-X PDF. Sync
+  runs when the list opens, every 5 seconds while the server reads or sends an invoice, every
+  30 while only the platform has something left to do, and on *Sync now* or a pull. While an
+  invoice waits for review, a field you left empty takes what the server read; one you filled
+  in is never overwritten. An invoice the server accepted with no review shows *Accepted by
   the server* rather than *To check*, as long as its fields are still the ones it read. The
   server's review reasons, refusals and platform statuses are shown in the app's language;
   a wording the app does not know is shown as the server wrote it.
-- **CSV export**: *Export CSV* shares every receipt as a CSV file (UTF-8 with a byte order mark,
-  ISO dates, amounts with a dot, fixed English column names, the server's status per receipt).
+- **CSV export**: *Export CSV* shares every invoice as a CSV file (UTF-8 with a byte order mark,
+  ISO dates, amounts with a dot, fixed English column names, the server's status per invoice).
   A cell that a spreadsheet would run as a formula is prefixed with `'`.
-- **Demo mode**, on by default, in Settings: *Add a sample receipt* adds one of five bundled
+- **Demo mode**, on by default, in Settings: *Add a sample invoice* adds one of five bundled
   invoice photos, and a photo from the camera gets the next sample's fields in turn, with a
   notice saying so. One sample carries a handwritten correction of the amount due, which the
   app flags for review.
@@ -183,7 +183,7 @@ What a new Expo app needs before its first feature, set up here and worth copyin
 | Theme | Light and dark palettes, text contrast 4.5:1 or more on every background | `src/theme/` |
 | Large text | No fixed heights on text: buttons and fields grow with the font; from 150 % the list stacks its rows and scrolls its buttons; tablets get two columns | `src/ui/`, `src/app/` |
 | Network | One typed client for the API contract, every extraction it returns checked against it; a timeout on each call; no answer and a refusal told apart, so only the first is retried | `src/extraction/api.ts` |
-| Sync | One receipt at a time, re-read under a lock before it moves, its server ID stored before anything else; the server checked before a send, and one that got no answer in time waits for the user rather than going again on its own | `src/sync/sync.ts` |
+| Sync | One invoice at a time, re-read under a lock before it moves, its server ID stored before anything else; the server checked before a send, and one that got no answer in time waits for the user rather than going again on its own | `src/sync/sync.ts` |
 | Tests | Jest with jest-expo and Testing Library; the SQL runs on a real SQLite (sql.js); Maestro for the flows on devices | `src/__tests__/`, `.maestro/` |
 | CI | `make check` on Ubuntu, no third-party action | `.github/workflows/ci.yml` |
 | Updates | expo-updates, runtime version from the app version, one channel per build profile | `app.json`, `eas.json` |
@@ -191,11 +191,11 @@ What a new Expo app needs before its first feature, set up here and worth copyin
 Layout:
 
 ```text
-src/app/          screens: list, capture, receipt, settings
+src/app/          screens: list, capture, invoice, settings
 src/domain/       amounts, dates, validation, the form; no React, no Expo
 src/db/           schema, migrations, queries, settings
 src/extraction/   the API client, its types and the demo extractor
-src/sync/         sending receipts, following them, answering reviews
+src/sync/         sending invoices, following them, answering reviews
 src/export/       CSV and sharing
 src/demo/         sample invoices and their photos (assets/demo/)
 src/i18n/         locales, messages, native permission strings
