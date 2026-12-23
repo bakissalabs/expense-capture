@@ -1,14 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   Image,
   Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -31,6 +27,7 @@ import { allowResend, isMoving, NOTE_MAX, syncExpense } from '../../sync/sync';
 import { platformStatus, serverText } from '../../sync/texts';
 import { useTheme } from '../../theme';
 import { Banner, Button, Field } from '../../ui/components';
+import { FormScreen } from '../../ui/FormScreen';
 
 /** How often the receipt asks the server again while it is being read or sent. */
 const POLL_MS = 4000;
@@ -85,7 +82,6 @@ export default function ExpenseDetail() {
   const db = useSQLiteContext();
   const { t, formatLocale } = useI18n();
   const { colors } = useTheme();
-  const headerHeight = useHeaderHeight();
   const window = useWindowDimensions();
   const [expense, setExpense] = useState<Expense | null | undefined>(undefined);
   const [stored, setStored] = useState<ExpenseForm | null>(null);
@@ -268,95 +264,81 @@ export default function ExpenseDetail() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.background }}
-      // Android too: edge to edge, the window no longer shrinks for the keyboard.
-      behavior="padding"
-      // The screen starts below Android's opaque header, but runs under iOS's translucent one.
-      keyboardVerticalOffset={Platform.OS === 'android' ? headerHeight : 0}
-    >
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        // Scrolling puts the keyboard away, the number pads included, which have no Done key.
-        keyboardDismissMode="on-drag"
-      >
-        <View style={styles.columns}>
-          {photo ? (
-            <Image
-              accessibilityLabel={t('expense.photo')}
-              accessibilityIgnoresInvertColors
-              source={photo}
-              style={[styles.photo, { borderColor: colors.border }, photoSize(window.width, window.height)]}
-              resizeMode="contain"
-            />
+    <FormScreen contentStyle={styles.content}>
+      <View style={styles.columns}>
+        {photo ? (
+          <Image
+            accessibilityLabel={t('expense.photo')}
+            accessibilityIgnoresInvertColors
+            source={photo}
+            style={[styles.photo, { borderColor: colors.border }, photoSize(window.width, window.height)]}
+            resizeMode="contain"
+          />
+        ) : null}
+        <View style={styles.form}>
+          <Banner>{originNotice(expense, t)}</Banner>
+          {expense.syncError?.kind === 'unsure' ? (
+            <>
+              <Banner tone="warning">{t('expense.apiUnsure')}</Banner>
+              <Button label={t('expense.sendAgain')} kind="secondary" onPress={() => void resend()} testID="send-again" />
+            </>
           ) : null}
-          <View style={styles.form}>
-            <Banner>{originNotice(expense, t)}</Banner>
-            {expense.syncError?.kind === 'unsure' ? (
-              <>
-                <Banner tone="warning">{t('expense.apiUnsure')}</Banner>
-                <Button label={t('expense.sendAgain')} kind="secondary" onPress={() => void resend()} testID="send-again" />
-              </>
-            ) : null}
-            {expense.syncError?.kind === 'refused' ? (
-              <Banner tone="warning">
-                {expense.syncError.detail
-                  ? t('expense.apiRefused', { detail: serverText(expense.syncError.detail, t) })
-                  : t('expense.apiRefusedNoDetail')}
-              </Banner>
-            ) : null}
-            {fromServer && extraction.status === 'review' && extraction.review_reasons.length > 0 ? (
-              <Banner tone="warning">{t('expense.apiReview', { reasons: extraction.review_reasons.map((reason) => serverText(reason, t)).join('; ') })}</Banner>
-            ) : null}
-            {fromServer && extraction.pa_status ? (
-              <Banner>{t('expense.platform', { status: platformStatus(extraction.pa_status, t) })}</Banner>
-            ) : null}
-            {facturx ? (
-              <Button label={t('expense.facturx')} kind="secondary" busy={sharing} onPress={(event) => void share(anchorOf(event))} testID="share-facturx" />
-            ) : null}
-            {corrections(expense.extraction).map((text) => (
-              <Banner key={text} tone="warning">
-                {t('expense.correction', { text })}
-              </Banner>
-            ))}
-            <Field {...walk('merchant')} label={t('expense.merchant')} value={form.merchant} onChangeText={set('merchant')} error={errorText('merchant')} testID="field-merchant" />
-            <Field
-              {...walk('issueDate')}
-              label={t('expense.date')}
-              value={form.issueDate}
-              onChangeText={(v) => set('issueDate')(maskDate(v))}
-              placeholder={t('expense.datePlaceholder', { order: monthFirst(formatLocale) ? 'monthFirst' : 'dayFirst' })}
-              keyboardType="number-pad"
-              maxLength={10}
-              error={errorText('issueDate')}
-              testID="field-date"
-            />
-            <Field {...walk('total')} label={t('expense.total')} value={form.total} onChangeText={set('total')} keyboardType="decimal-pad" error={errorText('total')} testID="field-total" />
-            <Field {...walk('taxTotal')} label={t('expense.tax')} value={form.taxTotal} onChangeText={set('taxTotal')} keyboardType="decimal-pad" error={errorText('taxTotal')} testID="field-tax" />
-            <Field
-              {...walk('currency')}
-              label={t('expense.currency')}
-              value={form.currency}
-              onChangeText={(v) => set('currency')(v.toUpperCase())}
-              autoCapitalize="characters"
-              autoCorrect={false}
-              maxLength={3}
-              error={errorText('currency')}
-              testID="field-currency"
-            />
-            <Field {...walk('number')} label={t('expense.number')} value={form.number} onChangeText={set('number')} autoCorrect={false} error={errorText('number')} testID="field-number" />
-            <Field {...walk('note')} label={t('expense.note')} value={form.note} onChangeText={set('note')} multiline maxLength={NOTE_MAX} error={errorText('note')} />
-            <View style={styles.buttons}>
-              <Button label={t('expense.confirm')} busy={saving} onPress={() => void save('confirm')} testID="confirm" />
-              <Button label={t('expense.saveLater')} kind="secondary" disabled={saving} onPress={() => void save('later')} testID="save-later" />
-              <Button label={t('expense.delete')} kind="danger" disabled={saving} onPress={confirmDelete} testID="delete" />
-            </View>
+          {expense.syncError?.kind === 'refused' ? (
+            <Banner tone="warning">
+              {expense.syncError.detail
+                ? t('expense.apiRefused', { detail: serverText(expense.syncError.detail, t) })
+                : t('expense.apiRefusedNoDetail')}
+            </Banner>
+          ) : null}
+          {fromServer && extraction.status === 'review' && extraction.review_reasons.length > 0 ? (
+            <Banner tone="warning">{t('expense.apiReview', { reasons: extraction.review_reasons.map((reason) => serverText(reason, t)).join('; ') })}</Banner>
+          ) : null}
+          {fromServer && extraction.pa_status ? (
+            <Banner>{t('expense.platform', { status: platformStatus(extraction.pa_status, t) })}</Banner>
+          ) : null}
+          {facturx ? (
+            <Button label={t('expense.facturx')} kind="secondary" busy={sharing} onPress={(event) => void share(anchorOf(event))} testID="share-facturx" />
+          ) : null}
+          {corrections(expense.extraction).map((text) => (
+            <Banner key={text} tone="warning">
+              {t('expense.correction', { text })}
+            </Banner>
+          ))}
+          <Field {...walk('merchant')} label={t('expense.merchant')} value={form.merchant} onChangeText={set('merchant')} error={errorText('merchant')} testID="field-merchant" />
+          <Field
+            {...walk('issueDate')}
+            label={t('expense.date')}
+            value={form.issueDate}
+            onChangeText={(v) => set('issueDate')(maskDate(v))}
+            placeholder={t('expense.datePlaceholder', { order: monthFirst(formatLocale) ? 'monthFirst' : 'dayFirst' })}
+            keyboardType="number-pad"
+            maxLength={10}
+            error={errorText('issueDate')}
+            testID="field-date"
+          />
+          <Field {...walk('total')} label={t('expense.total')} value={form.total} onChangeText={set('total')} keyboardType="decimal-pad" error={errorText('total')} testID="field-total" />
+          <Field {...walk('taxTotal')} label={t('expense.tax')} value={form.taxTotal} onChangeText={set('taxTotal')} keyboardType="decimal-pad" error={errorText('taxTotal')} testID="field-tax" />
+          <Field
+            {...walk('currency')}
+            label={t('expense.currency')}
+            value={form.currency}
+            onChangeText={(v) => set('currency')(v.toUpperCase())}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            maxLength={3}
+            error={errorText('currency')}
+            testID="field-currency"
+          />
+          <Field {...walk('number')} label={t('expense.number')} value={form.number} onChangeText={set('number')} autoCorrect={false} error={errorText('number')} testID="field-number" />
+          <Field {...walk('note')} label={t('expense.note')} value={form.note} onChangeText={set('note')} multiline maxLength={NOTE_MAX} error={errorText('note')} />
+          <View style={styles.buttons}>
+            <Button label={t('expense.confirm')} busy={saving} onPress={() => void save('confirm')} testID="confirm" />
+            <Button label={t('expense.saveLater')} kind="secondary" disabled={saving} onPress={() => void save('later')} testID="save-later" />
+            <Button label={t('expense.delete')} kind="danger" disabled={saving} onPress={confirmDelete} testID="delete" />
           </View>
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </View>
+    </FormScreen>
   );
 }
 

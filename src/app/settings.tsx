@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { Alert, Platform, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Platform, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { getApiUrl, getDemoMode, setApiUrl, setDemoMode } from '../db/settings';
 import { createApi, normalizeBaseUrl } from '../extraction/api';
@@ -9,6 +9,7 @@ import { uploadFile } from '../extraction/upload';
 import { useI18n } from '../i18n';
 import { useTheme } from '../theme';
 import { Banner, Button, Field } from '../ui/components';
+import { FormScreen } from '../ui/FormScreen';
 
 type Test = { state: 'idle' | 'testing' } | { state: 'ok'; dataset: string } | { state: 'failed' };
 
@@ -62,12 +63,7 @@ export default function Settings() {
   };
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-    >
+    <FormScreen contentStyle={styles.content}>
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={styles.switchRow}>
           <Text style={[styles.label, { color: colors.text }]}>
@@ -116,7 +112,7 @@ export default function Settings() {
       <Text style={[styles.help, { color: colors.muted }]}>
         {t('settings.version', { version: Constants.expoConfig?.version ?? '' })}
       </Text>
-    </ScrollView>
+    </FormScreen>
   );
 }
 
