@@ -2,7 +2,7 @@ version = 1
 
 [i18n]
 source-locale = "en"
-brand-names = ["Expense Capture", "EUR"]
+brand-names = ["Invoice Scan", "Scan Facture", "EUR"]
 
 # The locales the app serves are read from its code, never copied here.
 [[i18n.surfaces]]

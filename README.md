@@ -97,9 +97,9 @@ Change native settings in `app.json` or a config plugin, then run prebuild again
   invoice answers it: an approval if you changed nothing, otherwise a correction of the whole
   invoice with your fields, which the server checks again and may refuse, with its reason
   shown on the invoice. The list then follows the invoice to its Factur-X and through the
-  platform's lifecycle statuses (XP Z12-013), and the invoice can share its Factur-X PDF. Sync
+  platform's lifecycle statuses (XP Z12-013), and you can share its Factur-X PDF. Sync
   runs when the list opens, every 5 seconds while the server reads or sends an invoice, every
-  30 while only the platform has something left to do, and on *Sync now* or a pull. While a
+  30 while only the platform has something left to do, and on *Sync now* or a pull. While an
   invoice waits for review, a field you left empty takes what the server read; one you filled
   in is never overwritten. An invoice the server accepted with no review shows *Accepted by
   the server* rather than *To check*, as long as its fields are still the ones it read. The
