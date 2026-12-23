@@ -52,13 +52,17 @@ to reach it.
 `eas.json` keeps the EAS build profiles (`preview` builds an APK); it has no `submit` profile,
 since nothing goes to a store.
 
-### Known limit
+### Known limits
 
 Sending is retried after a network error. If the connection drops right after a receipt was
 sent, before the server's answer arrives, the app cannot tell whether it arrived and sends it
 again, so the server can create the invoice twice. This holds until invoice-to-facturx accepts
 an idempotency key (planned for its `v0.1.2`). A send that simply got no answer in time is not
 retried on its own: it waits for *Send again*.
+
+The app corrects the merchant, date, total, VAT, currency, number and note. If the server misread
+another field it checks (a SIREN, an IBAN, the VAT breakdown), it keeps refusing the receipt: take
+the photo again, or correct the field in the server's own review page.
 
 ## Quick start
 

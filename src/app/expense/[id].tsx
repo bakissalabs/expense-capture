@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -84,6 +85,7 @@ export default function ExpenseDetail() {
   const db = useSQLiteContext();
   const { t, formatLocale } = useI18n();
   const { colors } = useTheme();
+  const headerHeight = useHeaderHeight();
   const window = useWindowDimensions();
   const [expense, setExpense] = useState<Expense | null | undefined>(undefined);
   const [stored, setStored] = useState<ExpenseForm | null>(null);
@@ -268,8 +270,10 @@ export default function ExpenseDetail() {
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: colors.background }}
-      // No offset: the screen runs under the translucent header, from the top of the window.
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      // Android too: edge to edge, the window no longer shrinks for the keyboard.
+      behavior="padding"
+      // The screen starts below Android's opaque header, but runs under iOS's translucent one.
+      keyboardVerticalOffset={Platform.OS === 'android' ? headerHeight : 0}
     >
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
