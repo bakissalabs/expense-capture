@@ -9,10 +9,10 @@ Technical demo, not expense software, no warranty of any kind. The app is in no 
 
 ## Try it
 
-**1. Watch it.** The 90-second video,
+**1. Watch it.** The demo video (2 min 14 s, no sound),
 [`expense-capture-demo.mp4`](https://github.com/bakissalabs/expense-capture/releases/download/v0.1.0/expense-capture-demo.mp4),
-attached to the `v0.1.0` release: a photo, the server's reading, the review, the Factur-X, the
-sending to the platform and the CSV export. Its script is in
+attached to the `v0.1.0` release: the server's reading, a review, the Factur-X, the sending to
+the platform, the CSV export and a photo. Its script is in
 [`docs/demo-video.md`](docs/demo-video.md).
 
 **2. On an Android phone, with the APK.** Each release carries a signed APK, built from the
